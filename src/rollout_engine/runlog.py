@@ -318,6 +318,52 @@ def append_run_log_row(root: Path, date: str, step: str, what: str, log: str, re
         f.write(prefix + row)
 
 
+LARGE_FILES_HEADING = "## Large files kept out of git"
+
+
+def human_size(n_bytes: int) -> str:
+    if n_bytes >= 2**30:
+        return f"{n_bytes / 2**30:.2f} GiB"
+    return f"{n_bytes / 2**20:.1f} MiB"
+
+
+def display_path(path: Path) -> str:
+    """Show paths under the home folder as ~/... (shorter, and no user name)."""
+    try:
+        return "~/" + path.resolve().relative_to(Path.home().resolve()).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()
+
+
+def record_large_file(root: Path, local_path: str, size_bytes: int, what: str, date: str) -> bool:
+    """Add a row to the 'Large files kept out of git' table in RUN_LOG.md.
+
+    Skips the row if the same path with the same size is already listed.
+    Returns True if a row was added.
+    """
+    path = root / "RUN_LOG.md"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    try:
+        heading = next(i for i, line in enumerate(lines) if line.strip() == LARGE_FILES_HEADING)
+    except StopIteration:
+        raise ValueError(f"RUN_LOG.md has no '{LARGE_FILES_HEADING}' section") from None
+    first = heading + 1
+    while first < len(lines) and not lines[first].startswith("|"):
+        first += 1
+    if first == len(lines):
+        raise ValueError("RUN_LOG.md: no table under the large-files heading")
+    end = first
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    location = _md_cell(f"`{local_path}`")
+    size = human_size(size_bytes)
+    if any(f"| {location} | {size} |" in line for line in lines[first:end]):
+        return False
+    lines.insert(end, f"| {_md_cell(date)} | {location} | {size} | {_md_cell(what)} |")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return True
+
+
 # --------------------------------------------------------------------------- the context manager
 
 

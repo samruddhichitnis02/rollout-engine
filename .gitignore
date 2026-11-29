@@ -56,7 +56,9 @@ Thumbs.db
 desktop.ini
 
 # ---------- Data (large, downloadable again) ----------
-data/
+# Leading "/" = only the top-level data/ folder. A bare "data/" would also hide
+# the code in src/rollout_engine/data/ and configs/data/.
+/data/
 *.zarr/
 *.nc
 *.grib

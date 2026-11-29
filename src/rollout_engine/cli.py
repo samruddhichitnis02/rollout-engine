@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from dataclasses import asdict
+from pathlib import Path
 
 import torch
 
 from rollout_engine.bench.peaks import CalibrationConfig, run_calibration
 from rollout_engine.bench.plots import plot_calibration
+from rollout_engine.data.commands import DEFAULT_DATA_CONFIG, cmd_data_check, cmd_data_prepare
 from rollout_engine.hardware import collect_hardware_report, format_report, gpu_state, slugify
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
@@ -111,6 +113,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="tiny sizes for a smoke test (results are not valid peaks)",
     )
     cal.add_argument("--device", default="cuda", help="torch device (default: cuda)")
+
+    data = sub.add_parser("data", help="case-study data (ERA5 from WeatherBench 2)")
+    data_sub = data.add_subparsers(dest="data_command", required=True)
+    for name, text in (
+        ("prepare", "download ERA5, build the local cache, stats and climatology"),
+        ("check", "load every split through the data loader and report it"),
+    ):
+        p = data_sub.add_parser(name, help=text)
+        p.add_argument(
+            "--config",
+            type=Path,
+            default=DEFAULT_DATA_CONFIG,
+            help=f"data config YAML (default: {DEFAULT_DATA_CONFIG})",
+        )
     return parser
 
 
@@ -121,6 +137,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_hardware()
         if args.command == "calibrate":
             return cmd_calibrate(args.quick, args.device)
+        if args.command == "data" and args.data_command == "prepare":
+            return cmd_data_prepare(args.config)
+        if args.command == "data" and args.data_command == "check":
+            return cmd_data_check(args.config)
     except Exception as exc:
         if getattr(exc, "_rollout_engine_logged", False):
             return 1  # traceback is already in the console and the log file

@@ -1,0 +1,470 @@
+{
+  "created_at": "2026-11-29T12:01:43-08:00",
+  "config": {
+    "name": "era5_64x32",
+    "source": "gs://weatherbench2/datasets/era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr",
+    "climatology": "gs://weatherbench2/datasets/era5-hourly-climatology/1990-2019_6h_64x32_equiangular_conservative.zarr",
+    "cache_dir": "/home/sam02/data/rollout-engine/era5_64x32",
+    "time_step_hours": 6,
+    "channels": [
+      {
+        "short": "z500",
+        "variable": "geopotential",
+        "level": 500
+      },
+      {
+        "short": "t850",
+        "variable": "temperature",
+        "level": 850
+      },
+      {
+        "short": "t2m",
+        "variable": "2m_temperature",
+        "level": null
+      },
+      {
+        "short": "u10",
+        "variable": "10m_u_component_of_wind",
+        "level": null
+      },
+      {
+        "short": "v10",
+        "variable": "10m_v_component_of_wind",
+        "level": null
+      }
+    ],
+    "static": [
+      {
+        "short": "lsm",
+        "variable": "land_sea_mask",
+        "level": null
+      },
+      {
+        "short": "orography",
+        "variable": "geopotential_at_surface",
+        "level": null
+      }
+    ],
+    "splits": {
+      "train": [
+        1979,
+        2017
+      ],
+      "val": [
+        2018,
+        2019
+      ],
+      "test": [
+        2020,
+        2020
+      ]
+    }
+  },
+  "channels": [
+    {
+      "short": "z500",
+      "variable": "geopotential",
+      "level": 500,
+      "units": "m**2 s**-2"
+    },
+    {
+      "short": "t850",
+      "variable": "temperature",
+      "level": 850,
+      "units": "K"
+    },
+    {
+      "short": "t2m",
+      "variable": "2m_temperature",
+      "level": null,
+      "units": "K"
+    },
+    {
+      "short": "u10",
+      "variable": "10m_u_component_of_wind",
+      "level": null,
+      "units": "m s**-1"
+    },
+    {
+      "short": "v10",
+      "variable": "10m_v_component_of_wind",
+      "level": null,
+      "units": "m s**-1"
+    }
+  ],
+  "static": [
+    {
+      "short": "lsm",
+      "variable": "land_sea_mask",
+      "level": null,
+      "units": "(0 - 1)"
+    },
+    {
+      "short": "orography",
+      "variable": "geopotential_at_surface",
+      "level": null,
+      "units": "m**2 s**-2"
+    }
+  ],
+  "latitude": [
+    -87.18750000000003,
+    -81.56250000000001,
+    -75.9375,
+    -70.31249999999999,
+    -64.68750000000001,
+    -59.0625,
+    -53.4375,
+    -47.8125,
+    -42.1875,
+    -36.5625,
+    -30.937499999999996,
+    -25.312500000000004,
+    -19.687499999999996,
+    -14.062499999999991,
+    -8.437499999999996,
+    -2.812500000000003,
+    2.812500000000003,
+    8.437500000000009,
+    14.062500000000004,
+    19.687499999999996,
+    25.312500000000004,
+    30.93750000000001,
+    36.562499999999986,
+    42.1875,
+    47.8125,
+    53.4375,
+    59.062500000000014,
+    64.68750000000001,
+    70.3125,
+    75.9375,
+    81.56249999999997,
+    87.18750000000003
+  ],
+  "longitude": [
+    0.0,
+    5.625,
+    11.25,
+    16.875,
+    22.5,
+    28.125,
+    33.75,
+    39.375,
+    45.0,
+    50.625,
+    56.25,
+    61.87499999999999,
+    67.5,
+    73.125,
+    78.75,
+    84.375,
+    90.0,
+    95.625,
+    101.25,
+    106.875,
+    112.5,
+    118.125,
+    123.74999999999999,
+    129.375,
+    135.0,
+    140.625,
+    146.25,
+    151.875,
+    157.5,
+    163.125,
+    168.75,
+    174.375,
+    180.0,
+    185.625,
+    191.25,
+    196.875,
+    202.5,
+    208.125,
+    213.75,
+    219.375,
+    225.0,
+    230.62499999999997,
+    236.25,
+    241.875,
+    247.49999999999997,
+    253.125,
+    258.75,
+    264.375,
+    270.0,
+    275.625,
+    281.25,
+    286.875,
+    292.5,
+    298.125,
+    303.75,
+    309.375,
+    315.0,
+    320.625,
+    326.25,
+    331.875,
+    337.5,
+    343.125,
+    348.75,
+    354.375
+  ],
+  "latitude_order": "south_to_north",
+  "array_axes": "[time, channel, latitude, longitude]",
+  "steps_per_split": {
+    "train": 56980,
+    "val": 2920,
+    "test": 1464
+  },
+  "years": [
+    {
+      "year": 1979,
+      "status": "downloaded",
+      "seconds": 5.81,
+      "bytes": 59801728
+    },
+    {
+      "year": 1980,
+      "status": "downloaded",
+      "seconds": 6.26,
+      "bytes": 59965568
+    },
+    {
+      "year": 1981,
+      "status": "downloaded",
+      "seconds": 5.38,
+      "bytes": 59801728
+    },
+    {
+      "year": 1982,
+      "status": "downloaded",
+      "seconds": 5.69,
+      "bytes": 59801728
+    },
+    {
+      "year": 1983,
+      "status": "downloaded",
+      "seconds": 5.48,
+      "bytes": 59801728
+    },
+    {
+      "year": 1984,
+      "status": "downloaded",
+      "seconds": 5.72,
+      "bytes": 59965568
+    },
+    {
+      "year": 1985,
+      "status": "downloaded",
+      "seconds": 5.47,
+      "bytes": 59801728
+    },
+    {
+      "year": 1986,
+      "status": "downloaded",
+      "seconds": 5.86,
+      "bytes": 59801728
+    },
+    {
+      "year": 1987,
+      "status": "downloaded",
+      "seconds": 5.78,
+      "bytes": 59801728
+    },
+    {
+      "year": 1988,
+      "status": "downloaded",
+      "seconds": 5.46,
+      "bytes": 59965568
+    },
+    {
+      "year": 1989,
+      "status": "downloaded",
+      "seconds": 5.51,
+      "bytes": 59801728
+    },
+    {
+      "year": 1990,
+      "status": "downloaded",
+      "seconds": 5.72,
+      "bytes": 59801728
+    },
+    {
+      "year": 1991,
+      "status": "downloaded",
+      "seconds": 6.28,
+      "bytes": 59801728
+    },
+    {
+      "year": 1992,
+      "status": "downloaded",
+      "seconds": 5.91,
+      "bytes": 59965568
+    },
+    {
+      "year": 1993,
+      "status": "downloaded",
+      "seconds": 5.34,
+      "bytes": 59801728
+    },
+    {
+      "year": 1994,
+      "status": "downloaded",
+      "seconds": 5.67,
+      "bytes": 59801728
+    },
+    {
+      "year": 1995,
+      "status": "downloaded",
+      "seconds": 5.69,
+      "bytes": 59801728
+    },
+    {
+      "year": 1996,
+      "status": "downloaded",
+      "seconds": 5.37,
+      "bytes": 59965568
+    },
+    {
+      "year": 1997,
+      "status": "downloaded",
+      "seconds": 5.19,
+      "bytes": 59801728
+    },
+    {
+      "year": 1998,
+      "status": "downloaded",
+      "seconds": 5.69,
+      "bytes": 59801728
+    },
+    {
+      "year": 1999,
+      "status": "downloaded",
+      "seconds": 7.01,
+      "bytes": 59801728
+    },
+    {
+      "year": 2000,
+      "status": "downloaded",
+      "seconds": 5.51,
+      "bytes": 59965568
+    },
+    {
+      "year": 2001,
+      "status": "downloaded",
+      "seconds": 5.55,
+      "bytes": 59801728
+    },
+    {
+      "year": 2002,
+      "status": "downloaded",
+      "seconds": 5.09,
+      "bytes": 59801728
+    },
+    {
+      "year": 2003,
+      "status": "downloaded",
+      "seconds": 5.58,
+      "bytes": 59801728
+    },
+    {
+      "year": 2004,
+      "status": "downloaded",
+      "seconds": 5.57,
+      "bytes": 59965568
+    },
+    {
+      "year": 2005,
+      "status": "downloaded",
+      "seconds": 5.43,
+      "bytes": 59801728
+    },
+    {
+      "year": 2006,
+      "status": "downloaded",
+      "seconds": 5.34,
+      "bytes": 59801728
+    },
+    {
+      "year": 2007,
+      "status": "downloaded",
+      "seconds": 5.75,
+      "bytes": 59801728
+    },
+    {
+      "year": 2008,
+      "status": "downloaded",
+      "seconds": 5.85,
+      "bytes": 59965568
+    },
+    {
+      "year": 2009,
+      "status": "downloaded",
+      "seconds": 5.41,
+      "bytes": 59801728
+    },
+    {
+      "year": 2010,
+      "status": "downloaded",
+      "seconds": 5.68,
+      "bytes": 59801728
+    },
+    {
+      "year": 2011,
+      "status": "downloaded",
+      "seconds": 5.56,
+      "bytes": 59801728
+    },
+    {
+      "year": 2012,
+      "status": "downloaded",
+      "seconds": 5.88,
+      "bytes": 59965568
+    },
+    {
+      "year": 2013,
+      "status": "downloaded",
+      "seconds": 5.49,
+      "bytes": 59801728
+    },
+    {
+      "year": 2014,
+      "status": "downloaded",
+      "seconds": 6.78,
+      "bytes": 59801728
+    },
+    {
+      "year": 2015,
+      "status": "downloaded",
+      "seconds": 6.06,
+      "bytes": 59801728
+    },
+    {
+      "year": 2016,
+      "status": "downloaded",
+      "seconds": 6.07,
+      "bytes": 59965568
+    },
+    {
+      "year": 2017,
+      "status": "downloaded",
+      "seconds": 6.03,
+      "bytes": 59801728
+    },
+    {
+      "year": 2018,
+      "status": "downloaded",
+      "seconds": 5.25,
+      "bytes": 59801728
+    },
+    {
+      "year": 2019,
+      "status": "downloaded",
+      "seconds": 4.96,
+      "bytes": 59801728
+    },
+    {
+      "year": 2020,
+      "status": "downloaded",
+      "seconds": 5.44,
+      "bytes": 59965568
+    }
+  ]
+}

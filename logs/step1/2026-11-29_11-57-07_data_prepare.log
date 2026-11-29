@@ -1,0 +1,57 @@
+[run] 2026-11-29_11-57-07_data_prepare  step=step1  started=2026-11-29T11:57:07-08:00
+[run] log:     logs/step1/2026-11-29_11-57-07_data_prepare.log
+[run] results: results/step1/2026-11-29_11-57-07_data_prepare/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+source: gs://weatherbench2/datasets/era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr
+cache:  /home/sam02/data/rollout-engine/era5_64x32
+2026-11-29 11:57:10,533 INFO gcsfs: gcsfs experimental features enabled via GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT.
+1979: downloaded 1460 steps in 5.8 s (57.0 MiB)
+1980: downloaded 1464 steps in 6.3 s (57.2 MiB)
+1981: downloaded 1460 steps in 5.4 s (57.0 MiB)
+1982: downloaded 1460 steps in 5.7 s (57.0 MiB)
+1983: downloaded 1460 steps in 5.5 s (57.0 MiB)
+1984: downloaded 1464 steps in 5.7 s (57.2 MiB)
+1985: downloaded 1460 steps in 5.5 s (57.0 MiB)
+1986: downloaded 1460 steps in 5.9 s (57.0 MiB)
+1987: downloaded 1460 steps in 5.8 s (57.0 MiB)
+1988: downloaded 1464 steps in 5.5 s (57.2 MiB)
+1989: downloaded 1460 steps in 5.5 s (57.0 MiB)
+1990: downloaded 1460 steps in 5.7 s (57.0 MiB)
+1991: downloaded 1460 steps in 6.3 s (57.0 MiB)
+1992: downloaded 1464 steps in 5.9 s (57.2 MiB)
+1993: downloaded 1460 steps in 5.3 s (57.0 MiB)
+1994: downloaded 1460 steps in 5.7 s (57.0 MiB)
+1995: downloaded 1460 steps in 5.7 s (57.0 MiB)
+1996: downloaded 1464 steps in 5.4 s (57.2 MiB)
+1997: downloaded 1460 steps in 5.2 s (57.0 MiB)
+1998: downloaded 1460 steps in 5.7 s (57.0 MiB)
+1999: downloaded 1460 steps in 7.0 s (57.0 MiB)
+2000: downloaded 1464 steps in 5.5 s (57.2 MiB)
+2001: downloaded 1460 steps in 5.5 s (57.0 MiB)
+2002: downloaded 1460 steps in 5.1 s (57.0 MiB)
+2003: downloaded 1460 steps in 5.6 s (57.0 MiB)
+2004: downloaded 1464 steps in 5.6 s (57.2 MiB)
+2005: downloaded 1460 steps in 5.4 s (57.0 MiB)
+2006: downloaded 1460 steps in 5.3 s (57.0 MiB)
+2007: downloaded 1460 steps in 5.7 s (57.0 MiB)
+2008: downloaded 1464 steps in 5.9 s (57.2 MiB)
+2009: downloaded 1460 steps in 5.4 s (57.0 MiB)
+2010: downloaded 1460 steps in 5.7 s (57.0 MiB)
+2011: downloaded 1460 steps in 5.6 s (57.0 MiB)
+2012: downloaded 1464 steps in 5.9 s (57.2 MiB)
+2013: downloaded 1460 steps in 5.5 s (57.0 MiB)
+2014: downloaded 1460 steps in 6.8 s (57.0 MiB)
+2015: downloaded 1460 steps in 6.1 s (57.0 MiB)
+2016: downloaded 1464 steps in 6.1 s (57.2 MiB)
+2017: downloaded 1460 steps in 6.0 s (57.0 MiB)
+2018: downloaded 1460 steps in 5.2 s (57.0 MiB)
+2019: downloaded 1460 steps in 5.0 s (57.0 MiB)
+2020: downloaded 1464 steps in 5.4 s (57.2 MiB)
+static fields -> static.npy
+climatology   -> climatology.npy
+stats (train years [1979, 2017]) -> stats.json
+cache size: 2454.7 MiB
+Listed the cache in RUN_LOG.md under 'Large files kept out of git'.
+
+Cached ERA5 era5_64x32 1979-2020 (42 years; 42 downloaded, 0 already cached) at ~/data/rollout-engine/era5_64x32: 2.40 GiB; steps train 56980, val 2920, test 1464
+[run] ok after 276.03 s

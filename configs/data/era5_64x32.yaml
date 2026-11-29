@@ -1,0 +1,30 @@
+# Case-study data: ERA5 reanalysis from WeatherBench 2, lowest available resolution.
+# 64 x 32 grid = 5.625 degrees, no poles, 6-hourly, conservative regridding.
+# Paths checked against https://weatherbench2.readthedocs.io/en/latest/data-guide.html
+# on 2026-11-29. Public bucket, anonymous read access.
+name: era5_64x32
+source: gs://weatherbench2/datasets/era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr
+# Official WB2 climatology (per day-of-year and 6-hour slot, smoothed). 1990-2019 ends
+# right before the 2020 test year, matching the WeatherBench 2 paper's evaluation setup.
+climatology: gs://weatherbench2/datasets/era5-hourly-climatology/1990-2019_6h_64x32_equiangular_conservative.zarr
+cache_dir: ~/data/rollout-engine/era5_64x32   # WSL disk (fast); override with ROLLOUT_ENGINE_DATA_DIR
+time_step_hours: 6
+
+# The model's state: these channels at time t predict the same channels at t + 6 h.
+channels:
+  - {short: z500, variable: geopotential, level: 500}       # m^2 s^-2, ~5.5 km height
+  - {short: t850, variable: temperature, level: 850}        # K, ~1.5 km height
+  - {short: t2m, variable: 2m_temperature}                  # K
+  - {short: u10, variable: 10m_u_component_of_wind}         # m s^-1, east-west
+  - {short: v10, variable: 10m_v_component_of_wind}         # m s^-1, north-south
+
+# Fields that never change with time (optional extra model inputs in Step 2).
+static:
+  - {short: lsm, variable: land_sea_mask}                   # 0 = sea, 1 = land
+  - {short: orography, variable: geopotential_at_surface}   # m^2 s^-2
+
+# Whole years, no overlap. Test year 2020 = WeatherBench 2 headline evaluation year.
+splits:
+  train: [1979, 2017]
+  val: [2018, 2019]
+  test: [2020, 2020]
