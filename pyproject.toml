@@ -23,6 +23,7 @@ dependencies = [
     "zarr==3.4.2",
     "gcsfs==2026.10.1",
     "pyarrow==26.0.1",
+    "nvidia-ml-py==13.615.71",
 ]
 
 [project.optional-dependencies]
@@ -64,5 +65,5 @@ module = ["rollout_engine.models.*", "test_models"]
 warn_return_any = false
 
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*"]  # no type information shipped
+module = ["pyarrow", "pyarrow.*", "pynvml"]  # no type information shipped
 ignore_missing_imports = true

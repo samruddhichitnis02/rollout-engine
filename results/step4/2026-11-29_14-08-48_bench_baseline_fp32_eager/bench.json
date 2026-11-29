@@ -1,0 +1,80 @@
+{
+  "label": "Baseline: FP32 eager",
+  "result_type": "Measured",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "gpu_uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+  "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7",
+  "throughput": {
+    "batch": 80,
+    "steps_per_rollout": 40,
+    "rollout_batch_s_median": 5.893490722656249,
+    "rollout_batch_s_min": 5.83429638671875,
+    "rollout_batch_s_max": 5.94067041015625,
+    "repeats": 10,
+    "model_steps_per_s": 542.9719245502996,
+    "model_steps_per_s_min": 538.659743608943,
+    "model_steps_per_s_max": 548.4808771944654,
+    "rollouts_per_s": 13.574298113757491,
+    "ms_per_step": 147.33726806640624,
+    "peak_mem_gib": 0.4539966583251953,
+    "peak_reserved_gib": 0.625,
+    "gpu_util_mean_pct": 99.9,
+    "gpu_util_min_pct": 77,
+    "gpu_util_samples": 639,
+    "sample_period_s": 0.1
+  },
+  "latency_batch1": {
+    "batch": 1,
+    "steps_per_rollout": 40,
+    "rollout_batch_s_median": 0.2156968002319336,
+    "rollout_batch_s_min": 0.18020835876464844,
+    "rollout_batch_s_max": 0.23997747802734376,
+    "repeats": 10,
+    "model_steps_per_s": 185.4454955149495,
+    "model_steps_per_s_min": 166.68230839329965,
+    "model_steps_per_s_max": 221.96528659494578,
+    "rollouts_per_s": 4.636137387873737,
+    "ms_per_step": 5.39242000579834,
+    "peak_mem_gib": 0.023653030395507812,
+    "peak_reserved_gib": 0.626953125,
+    "gpu_util_mean_pct": 53.0,
+    "gpu_util_min_pct": 47,
+    "gpu_util_samples": 24,
+    "sample_period_s": 0.1
+  },
+  "scored_job": {
+    "starts": 64,
+    "members": 5,
+    "rollouts": 320,
+    "seconds_median": 24.615025864999552,
+    "seconds_min": 24.572767133000525,
+    "seconds_max": 24.64969080099945,
+    "rollouts_per_s": 13.00018946780846,
+    "model_steps_per_s": 520.0075787123384,
+    "note": "includes host->GPU copies and per-step scoring; excludes Parquet writing"
+  },
+  "gpu_state_before": [
+    {
+      "index": "0",
+      "clocks.sm": "1425",
+      "clocks.mem": "7001",
+      "temperature.gpu": "44",
+      "power.draw": "22.56",
+      "pstate": "P0",
+      "utilization.gpu": "0",
+      "memory.used": "265"
+    }
+  ],
+  "gpu_state_after": [
+    {
+      "index": "0",
+      "clocks.sm": "1537",
+      "clocks.mem": "7001",
+      "temperature.gpu": "80",
+      "power.draw": "103.09",
+      "pstate": "P0",
+      "utilization.gpu": "98",
+      "memory.used": "922"
+    }
+  ]
+}
