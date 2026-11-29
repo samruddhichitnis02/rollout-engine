@@ -1,0 +1,7 @@
+# Store every text file with LF line endings, on Windows and in WSL alike.
+# Without this, Windows Git (CRLF) and WSL Git (LF) disagree, which makes the
+# "uncommitted changes" flag in run manifests lie, and breaks .sh scripts.
+* text=auto eol=lf
+
+*.png binary
+*.parquet binary

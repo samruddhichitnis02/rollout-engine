@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rollout-engine"
+version = "0.1.0"
+description = "A fast, reproducible engine for batched autoregressive inference."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "Samruddhi Chitnis" }]
+# Exact pins so every run is reproducible. The complete environment (including
+# CUDA libraries pulled in by torch) is pinned in requirements-lock.txt.
+# When this is published to PyPI, these become compatible ranges.
+dependencies = [
+    "torch==2.15.0",
+    "numpy==2.5.5",
+    "matplotlib==3.11.2",
+    "pyyaml==6.0.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "types-PyYAML==6.0.12.20261122",
+]
+
+[project.scripts]
+rollout-engine = "rollout_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+untyped_calls_exclude = ["torch"]  # some torch functions lack type hints

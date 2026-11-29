@@ -1,0 +1,139 @@
+{
+  "label": "Measured (quick smoke test, not a valid peak)",
+  "gpu_name": "CPU (12th Gen Intel(R) Core(TM) i7-12700H)",
+  "gpu_uuid": null,
+  "run_id": "2026-11-29_10-44-50_calibrate_quick",
+  "log": "logs/step0/2026-11-29_10-44-50_calibrate_quick.log",
+  "measured_at": "2026-11-29T10:44:50-08:00",
+  "peaks": {
+    "matmul_tflops": {
+      "fp32": {
+        "value": 0.117,
+        "range": [
+          0.108,
+          0.118
+        ],
+        "at_size": "256 N"
+      },
+      "tf32": {
+        "value": 0.124,
+        "range": [
+          0.105,
+          0.126
+        ],
+        "at_size": "512 N"
+      },
+      "fp16": {
+        "value": 0.002,
+        "range": [
+          0.002,
+          0.002
+        ],
+        "at_size": "256 N"
+      },
+      "bf16": {
+        "value": 0.002,
+        "range": [
+          0.002,
+          0.002
+        ],
+        "at_size": "256 N"
+      }
+    },
+    "d2d_copy_gbps": {
+      "value": 26.732,
+      "range": [
+        24.945,
+        29.597
+      ],
+      "at_size": "16 MiB"
+    }
+  },
+  "relative_error_vs_fp64": {
+    "fp32": 2.887412369405472e-07,
+    "tf32": 2.887412369405472e-07,
+    "fp16": 0.0003607583842734556,
+    "bf16": 0.0028838434597156138
+  },
+  "matmul_settings": {
+    "fp16_reduced_precision_reduction": true,
+    "bf16_reduced_precision_reduction": true
+  },
+  "definitions": {
+    "matmul_flops": "2 * N^3 for an N x N by N x N matmul",
+    "matmul_peak": "best median TFLOPS over the tested sizes",
+    "d2d_copy_bytes": "2 * buffer size (one read + one write)",
+    "pinned_transfer_bytes": "buffer size (transferred once over PCIe)",
+    "median_best_worst": "median, fastest and slowest of the timed trials"
+  },
+  "gpu_state_before": [
+    {
+      "index": "0",
+      "clocks.sm": "390",
+      "clocks.mem": "405",
+      "temperature.gpu": "47",
+      "power.draw": "16.20",
+      "pstate": "P8",
+      "utilization.gpu": "36",
+      "memory.used": "375"
+    }
+  ],
+  "gpu_state_after": [
+    {
+      "index": "0",
+      "clocks.sm": "277",
+      "clocks.mem": "405",
+      "temperature.gpu": "47",
+      "power.draw": "16.28",
+      "pstate": "P8",
+      "utilization.gpu": "30",
+      "memory.used": "278"
+    }
+  ],
+  "hardware": {
+    "gpu": {
+      "cuda_available": false
+    },
+    "nvidia_smi": [
+      {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+        "memory.total": "6144",
+        "driver_version": "610.91",
+        "power.limit": null,
+        "clocks.max.sm": "2100",
+        "clocks.max.mem": "7001",
+        "pcie.link.gen.max": "4",
+        "pcie.link.width.max": "16"
+      }
+    ],
+    "gpu_state": [
+      {
+        "index": "0",
+        "clocks.sm": "390",
+        "clocks.mem": "405",
+        "temperature.gpu": "47",
+        "power.draw": "16.10",
+        "pstate": "P8",
+        "utilization.gpu": "28",
+        "memory.used": "375"
+      }
+    ],
+    "software": {
+      "python": "3.12.3",
+      "torch": "2.15.0+cu132",
+      "torch_cuda_build": "13.2",
+      "cudnn": 92600,
+      "triton": "3.9.0",
+      "numpy": "2.5.5"
+    },
+    "host": {
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+      "is_wsl": true,
+      "cpu_model": "12th Gen Intel(R) Core(TM) i7-12700H",
+      "logical_cpus": 4,
+      "ram_gib": 9.71
+    }
+  }
+}

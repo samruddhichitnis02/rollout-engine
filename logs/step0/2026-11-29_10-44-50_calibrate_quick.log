@@ -1,0 +1,39 @@
+[run] 2026-11-29_10-44-50_calibrate_quick  step=step0  started=2026-11-29T10:44:50-08:00
+[run] log:     logs/step0/2026-11-29_10-44-50_calibrate_quick.log
+[run] results: results/step0/2026-11-29_10-44-50_calibrate_quick/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+NOTE: --quick uses tiny sizes. These numbers are NOT valid peaks.
+Hardware report
+===============
+GPU:                none visible to PyTorch (CUDA not available)
+CUDA (torch build): 13.2   cuDNN: 92600
+PyTorch:            2.15.0+cu132   Triton: 3.9.0   NumPy: 2.5.5
+Python:             3.12.3
+Host:               Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39  (WSL: True)
+CPU:                12th Gen Intel(R) Core(TM) i7-12700H  (4 logical cores)
+RAM visible:        9.71 GiB
+
+-- matmul throughput --
+matmul    fp32     256 N         0.12 TFLOPS (range 0.11-0.12, 3 trials x 39 iters)
+matmul    fp32     512 N         0.11 TFLOPS (range 0.10-0.13, 3 trials x 5 iters)
+matmul    tf32     256 N         0.12 TFLOPS (range 0.11-0.12, 3 trials x 37 iters)
+matmul    tf32     512 N         0.12 TFLOPS (range 0.10-0.13, 3 trials x 5 iters)
+matmul    fp16     256 N         0.00 TFLOPS (range 0.00-0.00, 3 trials x 1 iters)
+matmul    fp16     512 N         0.00 TFLOPS (range 0.00-0.00, 3 trials x 1 iters)
+matmul    bf16     256 N         0.00 TFLOPS (range 0.00-0.00, 3 trials x 1 iters)
+matmul    bf16     512 N         0.00 TFLOPS (range 0.00-0.00, 3 trials x 1 iters)
+
+-- memory bandwidth --
+copy_d2d  d2d       16 MiB      26.73 GB/s   (range 24.95-29.60, 3 trials x 11 iters)
+
+-- precision check (relative error vs float64, N = 256) --
+fp32  2.89e-07
+tf32  2.89e-07
+fp16  3.61e-04
+bf16  2.88e-03
+
+GPU state before: [{'index': '0', 'clocks.sm': '390', 'clocks.mem': '405', 'temperature.gpu': '47', 'power.draw': '16.20', 'pstate': 'P8', 'utilization.gpu': '36', 'memory.used': '375'}]
+GPU state after:  [{'index': '0', 'clocks.sm': '277', 'clocks.mem': '405', 'temperature.gpu': '47', 'power.draw': '16.28', 'pstate': 'P8', 'utilization.gpu': '30', 'memory.used': '278'}]
+
+Measured (quick smoke test, not a valid peak) on CPU (12th Gen Intel(R) Core(TM) i7-12700H): matmul TFLOPS FP32 0.1, TF32 0.1, FP16 0.0, BF16 0.0; device copy 27 GB/s
+[run] ok after 4.05 s

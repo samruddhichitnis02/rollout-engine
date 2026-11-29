@@ -1,0 +1,128 @@
+"""Command-line interface: `rollout-engine <command>`."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+from dataclasses import asdict
+
+import torch
+
+from rollout_engine.bench.peaks import CalibrationConfig, run_calibration
+from rollout_engine.bench.plots import plot_calibration
+from rollout_engine.hardware import collect_hardware_report, format_report, gpu_state, slugify
+from rollout_engine.runlog import start_run
+from rollout_engine.seeding import set_seed
+
+
+def cmd_hardware() -> int:
+    with start_run(0, "hardware") as run:
+        report = collect_hardware_report()
+        print(format_report(report))
+        run.save_json("hardware_report", report)
+        gpu = report["gpu"]
+        if gpu.get("cuda_available"):
+            run.summary = (
+                f"{gpu['name']}, {gpu['total_memory_gib']:.2f} GiB, driver "
+                f"{gpu.get('driver_version')}, CUDA {gpu['cuda_runtime']}, "
+                f"torch {report['software']['torch']}"
+            )
+        else:
+            run.summary = "no CUDA GPU visible to PyTorch"
+    return 0
+
+
+def cmd_calibrate(quick: bool, device_name: str) -> int:
+    config = CalibrationConfig.quick() if quick else CalibrationConfig()
+    name = "calibrate_quick" if quick else "calibrate"
+    with start_run(
+        0, name, config=asdict(config) | {"device": device_name}, seeds={"torch": config.seed}
+    ) as run:
+        device = torch.device(device_name)
+        if device.type == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("CUDA requested but torch.cuda.is_available() is False")
+        if quick:
+            print("NOTE: --quick uses tiny sizes. These numbers are NOT valid peaks.")
+        report = collect_hardware_report()
+        print(format_report(report))
+        set_seed(config.seed)
+
+        state_before = gpu_state()
+        result = run_calibration(config, device)
+        state_after = gpu_state()
+        print(f"\nGPU state before: {state_before}\nGPU state after:  {state_after}")
+
+        # Name the device that actually ran the benchmark (not just any GPU in the machine).
+        if device.type == "cuda":
+            gpu_name = report["gpu"].get("name") or "unknown CUDA GPU"
+            gpu_uuid = report["gpu"].get("uuid")
+        else:
+            gpu_name = f"CPU ({report['host'].get('cpu_model') or device.type})"
+            gpu_uuid = None
+        label = "Measured" if not quick else "Measured (quick smoke test, not a valid peak)"
+        payload = {
+            "label": label,
+            "gpu_name": gpu_name,
+            "gpu_uuid": gpu_uuid,
+            "run_id": run.run_id,
+            "log": run.rel(run.log_path),
+            "measured_at": run.started_at.isoformat(timespec="seconds"),
+            "peaks": result["peaks"],
+            "relative_error_vs_fp64": result["relative_error_vs_fp64"],
+            "matmul_settings": result["settings"],
+            "definitions": result["definitions"],
+            "gpu_state_before": state_before,
+            "gpu_state_after": state_after,
+            "hardware": report,
+        }
+        run.save_csv("measurements", result["rows"])
+        run.save_json("peaks", payload)
+        fig = plot_calibration(result["rows"], f"{label} on {gpu_name}  ({run.run_id})")
+        run.save_figure("calibration", fig)
+        if not quick and device.type == "cuda":
+            # Canonical copy that later steps read. Older versions stay in results/step0/<run>/.
+            path = run.save_json(
+                slugify(gpu_name), payload, directory=run.root / "results" / "hardware"
+            )
+            print(f"\nCalibrated peaks written to {run.rel(path)}")
+
+        peaks = result["peaks"]
+        mm = peaks["matmul_tflops"]
+        parts = [f"{m.upper()} {v['value']:.1f}" for m, v in mm.items()]
+        summary = f"{label} on {gpu_name}: matmul TFLOPS " + ", ".join(parts)
+        if "d2d_copy_gbps" in peaks:
+            summary += f"; device copy {peaks['d2d_copy_gbps']['value']:.0f} GB/s"
+        run.summary = summary
+        print("\n" + summary)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="rollout-engine",
+        description="Fast, reproducible batched autoregressive inference.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("hardware", help="record GPU, driver, CUDA and software versions")
+    cal = sub.add_parser("calibrate", help="measure matmul TFLOPS and memory bandwidth")
+    cal.add_argument(
+        "--quick",
+        action="store_true",
+        help="tiny sizes for a smoke test (results are not valid peaks)",
+    )
+    cal.add_argument("--device", default="cuda", help="torch device (default: cuda)")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "hardware":
+            return cmd_hardware()
+        if args.command == "calibrate":
+            return cmd_calibrate(args.quick, args.device)
+    except Exception as exc:
+        if getattr(exc, "_rollout_engine_logged", False):
+            return 1  # traceback is already in the console and the log file
+        raise
+    return 2
