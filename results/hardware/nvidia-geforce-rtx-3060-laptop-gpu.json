@@ -1,0 +1,163 @@
+{
+  "label": "Measured",
+  "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "gpu_uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+  "run_id": "2026-11-29_11-01-51_calibrate",
+  "log": "logs/step0/2026-11-29_11-01-51_calibrate.log",
+  "measured_at": "2026-11-29T11:01:51-08:00",
+  "peaks": {
+    "matmul_tflops": {
+      "fp32": {
+        "value": 8.563,
+        "range": [
+          8.484,
+          8.603
+        ],
+        "at_size": "8192 N"
+      },
+      "tf32": {
+        "value": 13.252,
+        "range": [
+          13.157,
+          13.404
+        ],
+        "at_size": "8192 N"
+      },
+      "fp16": {
+        "value": 26.263,
+        "range": [
+          25.899,
+          26.441
+        ],
+        "at_size": "8192 N"
+      },
+      "bf16": {
+        "value": 26.609,
+        "range": [
+          26.18,
+          26.778
+        ],
+        "at_size": "8192 N"
+      }
+    },
+    "d2d_copy_gbps": {
+      "value": 313.555,
+      "range": [
+        313.078,
+        313.763
+      ],
+      "at_size": "1024 MiB"
+    },
+    "h2d_pinned_gbps": {
+      "value": 12.873,
+      "range": [
+        12.745,
+        12.955
+      ],
+      "at_size": "256 MiB"
+    },
+    "d2h_pinned_gbps": {
+      "value": 13.079,
+      "range": [
+        13.04,
+        13.103
+      ],
+      "at_size": "256 MiB"
+    }
+  },
+  "relative_error_vs_fp64": {
+    "fp32": 2.632555916860878e-07,
+    "tf32": 0.00029386901377878783,
+    "fp16": 0.00035982572641123507,
+    "bf16": 0.0028809245955676794
+  },
+  "matmul_settings": {
+    "fp16_reduced_precision_reduction": true,
+    "bf16_reduced_precision_reduction": true
+  },
+  "definitions": {
+    "matmul_flops": "2 * N^3 for an N x N by N x N matmul",
+    "matmul_peak": "best median TFLOPS over the tested sizes",
+    "d2d_copy_bytes": "2 * buffer size (one read + one write)",
+    "pinned_transfer_bytes": "buffer size (transferred once over PCIe)",
+    "median_best_worst": "median, fastest and slowest of the timed trials"
+  },
+  "gpu_state_before": [
+    {
+      "index": "0",
+      "clocks.sm": "1425",
+      "clocks.mem": "7001",
+      "temperature.gpu": "36",
+      "power.draw": "22.58",
+      "pstate": "P0",
+      "utilization.gpu": "0",
+      "memory.used": "0"
+    }
+  ],
+  "gpu_state_after": [
+    {
+      "index": "0",
+      "clocks.sm": "2010",
+      "clocks.mem": "7001",
+      "temperature.gpu": "52",
+      "power.draw": "40.58",
+      "pstate": "P0",
+      "utilization.gpu": "13",
+      "memory.used": "211"
+    }
+  ],
+  "hardware": {
+    "gpu": {
+      "cuda_available": true,
+      "torch_device_index": 0,
+      "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+      "total_memory_gib": 6.0,
+      "compute_capability": "8.6",
+      "multiprocessors": 30,
+      "cuda_runtime": "13.2",
+      "driver_version": "610.91"
+    },
+    "nvidia_smi": [
+      {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+        "memory.total": "6144",
+        "driver_version": "610.91",
+        "power.limit": null,
+        "clocks.max.sm": "2100",
+        "clocks.max.mem": "7001",
+        "pcie.link.gen.max": "4",
+        "pcie.link.width.max": "16"
+      }
+    ],
+    "gpu_state": [
+      {
+        "index": "0",
+        "clocks.sm": "1425",
+        "clocks.mem": "7001",
+        "temperature.gpu": "36",
+        "power.draw": "22.68",
+        "pstate": "P0",
+        "utilization.gpu": "0",
+        "memory.used": "0"
+      }
+    ],
+    "software": {
+      "python": "3.12.3",
+      "torch": "2.15.0+cu132",
+      "torch_cuda_build": "13.2",
+      "cudnn": 92600,
+      "triton": "3.9.0",
+      "numpy": "2.5.5"
+    },
+    "host": {
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+      "is_wsl": true,
+      "cpu_model": "12th Gen Intel(R) Core(TM) i7-12700H",
+      "logical_cpus": 4,
+      "ram_gib": 9.71
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "gpu": {
+    "cuda_available": true,
+    "torch_device_index": 0,
+    "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+    "total_memory_gib": 6.0,
+    "compute_capability": "8.6",
+    "multiprocessors": 30,
+    "cuda_runtime": "13.2",
+    "driver_version": "610.91"
+  },
+  "nvidia_smi": [
+    {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+      "memory.total": "6144",
+      "driver_version": "610.91",
+      "power.limit": null,
+      "clocks.max.sm": "2100",
+      "clocks.max.mem": "7001",
+      "pcie.link.gen.max": "4",
+      "pcie.link.width.max": "16"
+    }
+  ],
+  "gpu_state": [
+    {
+      "index": "0",
+      "clocks.sm": "1425",
+      "clocks.mem": "7001",
+      "temperature.gpu": "37",
+      "power.draw": "22.62",
+      "pstate": "P0",
+      "utilization.gpu": "0",
+      "memory.used": "0"
+    }
+  ],
+  "software": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "torch_cuda_build": "13.2",
+    "cudnn": 92600,
+    "triton": "3.9.0",
+    "numpy": "2.5.5"
+  },
+  "host": {
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "is_wsl": true,
+    "cpu_model": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logical_cpus": 4,
+    "ram_gib": 9.71
+  }
+}

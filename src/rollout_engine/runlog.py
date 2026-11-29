@@ -134,7 +134,7 @@ class Run:
         for row in rows:  # union of keys, in first-seen order
             columns.extend(k for k in row if k not in columns)
         with path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=columns)
+            writer = csv.DictWriter(f, fieldnames=columns, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         return path

@@ -1,0 +1,56 @@
+[run] 2026-11-29_11-01-51_calibrate  step=step0  started=2026-11-29T11:01:51-08:00
+[run] log:     logs/step0/2026-11-29_11-01-51_calibrate.log
+[run] results: results/step0/2026-11-29_11-01-51_calibrate/
+Hardware report
+===============
+GPU:                NVIDIA GeForce RTX 3060 Laptop GPU
+UUID:               GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8
+VRAM:               6.00 GiB
+Compute capability: 8.6  (30 SMs)
+Driver:             610.91
+Power limit:        None W   max SM clock: 2100 MHz   max mem clock: 7001 MHz
+CUDA (torch build): 13.2   cuDNN: 92600
+PyTorch:            2.15.0+cu132   Triton: 3.9.0   NumPy: 2.5.5
+Python:             3.12.3
+Host:               Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39  (WSL: True)
+CPU:                12th Gen Intel(R) Core(TM) i7-12700H  (4 logical cores)
+RAM visible:        9.71 GiB
+
+-- matmul throughput --
+matmul    fp32    1024 N         6.07 TFLOPS (range 6.05-6.12, 20 trials x 97 iters)
+matmul    fp32    2048 N         6.67 TFLOPS (range 6.25-6.85, 20 trials x 20 iters)
+matmul    fp32    4096 N         6.67 TFLOPS (range 6.57-6.74, 20 trials x 3 iters)
+matmul    fp32    8192 N         8.56 TFLOPS (range 8.48-8.60, 20 trials x 1 iters)
+matmul    tf32    1024 N         8.59 TFLOPS (range 7.40-8.61, 20 trials x 91 iters)
+matmul    tf32    2048 N        12.43 TFLOPS (range 11.90-12.88, 20 trials x 37 iters)
+matmul    tf32    4096 N        13.06 TFLOPS (range 12.91-13.17, 20 trials x 5 iters)
+matmul    tf32    8192 N        13.25 TFLOPS (range 13.16-13.40, 20 trials x 1 iters)
+matmul    fp16    1024 N        15.06 TFLOPS (range 14.89-15.22, 20 trials x 215 iters)
+matmul    fp16    2048 N        23.31 TFLOPS (range 22.28-25.22, 20 trials x 80 iters)
+matmul    fp16    4096 N        25.82 TFLOPS (range 25.55-26.04, 20 trials x 10 iters)
+matmul    fp16    8192 N        26.26 TFLOPS (range 25.90-26.44, 20 trials x 2 iters)
+matmul    bf16    1024 N        15.14 TFLOPS (range 15.11-15.22, 20 trials x 289 iters)
+matmul    bf16    2048 N        24.20 TFLOPS (range 23.42-25.80, 20 trials x 74 iters)
+matmul    bf16    4096 N        25.95 TFLOPS (range 25.72-26.30, 20 trials x 10 iters)
+matmul    bf16    8192 N        26.61 TFLOPS (range 26.18-26.78, 20 trials x 2 iters)
+
+-- memory bandwidth --
+copy_d2d  d2d       64 MiB     311.64 GB/s   (range 311.32-311.99, 20 trials x 115 iters)
+copy_d2d  d2d      256 MiB     313.38 GB/s   (range 311.92-313.59, 20 trials x 29 iters)
+copy_d2d  d2d     1024 MiB     313.56 GB/s   (range 313.08-313.76, 20 trials x 8 iters)
+copy_h2d  h2d      256 MiB      12.87 GB/s   (range 12.74-12.95, 20 trials x 3 iters)
+copy_d2h  d2h      256 MiB      13.08 GB/s   (range 13.04-13.10, 20 trials x 3 iters)
+
+-- precision check (relative error vs float64, N = 1024) --
+fp32  2.63e-07
+tf32  2.94e-04
+fp16  3.60e-04
+bf16  2.88e-03
+
+GPU state before: [{'index': '0', 'clocks.sm': '1425', 'clocks.mem': '7001', 'temperature.gpu': '36', 'power.draw': '22.58', 'pstate': 'P0', 'utilization.gpu': '0', 'memory.used': '0'}]
+GPU state after:  [{'index': '0', 'clocks.sm': '2010', 'clocks.mem': '7001', 'temperature.gpu': '52', 'power.draw': '40.58', 'pstate': 'P0', 'utilization.gpu': '13', 'memory.used': '211'}]
+
+Calibrated peaks written to results/hardware/nvidia-geforce-rtx-3060-laptop-gpu.json
+
+Measured on NVIDIA GeForce RTX 3060 Laptop GPU: matmul TFLOPS FP32 8.6, TF32 13.3, FP16 26.3, BF16 26.6; device copy 314 GB/s
+[run] ok after 33.72 s

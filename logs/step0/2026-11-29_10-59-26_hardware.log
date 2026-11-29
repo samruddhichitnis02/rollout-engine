@@ -1,0 +1,18 @@
+[run] 2026-11-29_10-59-26_hardware  step=step0  started=2026-11-29T10:59:26-08:00
+[run] log:     logs/step0/2026-11-29_10-59-26_hardware.log
+[run] results: results/step0/2026-11-29_10-59-26_hardware/
+Hardware report
+===============
+GPU:                NVIDIA GeForce RTX 3060 Laptop GPU
+UUID:               GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8
+VRAM:               6.00 GiB
+Compute capability: 8.6  (30 SMs)
+Driver:             610.91
+Power limit:        None W   max SM clock: 2100 MHz   max mem clock: 7001 MHz
+CUDA (torch build): 13.2   cuDNN: 92600
+PyTorch:            2.15.0+cu132   Triton: 3.9.0   NumPy: 2.5.5
+Python:             3.12.3
+Host:               Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39  (WSL: True)
+CPU:                12th Gen Intel(R) Core(TM) i7-12700H  (4 logical cores)
+RAM visible:        9.71 GiB
+[run] ok after 2.09 s
