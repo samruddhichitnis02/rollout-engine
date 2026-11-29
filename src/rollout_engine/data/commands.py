@@ -107,7 +107,9 @@ def cmd_data_check(config_path: Path) -> int:
             print(f"  time {info['first_time']} -> {info['last_time']}, finite: {finite}")
             print(f"  normalized mean per channel: {info['normalized_mean']}")
             print(f"  normalized std  per channel: {info['normalized_std']}")
-            print(f"  next-step pairs: {len(pairs)}, input {list(x.shape)} -> target {list(y.shape)}")
+            print(
+                f"  next-step pairs: {len(pairs)}, input {list(x.shape)} -> target {list(y.shape)}"
+            )
             if not finite:
                 raise ValueError(f"split {split!r} contains NaN or infinite values")
             del series, pairs, x, y
@@ -129,9 +131,14 @@ def cmd_data_check(config_path: Path) -> int:
         # Picture of the first test time step, in physical units.
         test_raw, test_times = cache.load_split("test", normalized=False)
         units = [c.get("units") for c in cache.meta["channels"]]
+        when = np.datetime_as_string(test_times[0], unit="h")
         fig = plot_fields(
-            test_raw[0].numpy(), cache.channels, units, cache.latitude, cache.longitude,
-            f"ERA5 {cfg.name} at {np.datetime_as_string(test_times[0], unit='h')} (first test step)",
+            test_raw[0].numpy(),
+            cache.channels,
+            units,
+            cache.latitude,
+            cache.longitude,
+            f"ERA5 {cfg.name} at {when} (first test step)",
         )
         run.save_figure("first_test_step", fig)
 

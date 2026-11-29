@@ -99,9 +99,7 @@ class Era5Cache:
     def static(self) -> np.ndarray:
         return np.asarray(np.load(self.root / "static.npy"))
 
-    def load_split(
-        self, split: str, normalized: bool = True
-    ) -> tuple[torch.Tensor, np.ndarray]:
+    def load_split(self, split: str, normalized: bool = True) -> tuple[torch.Tensor, np.ndarray]:
         """Whole split in memory as one (T, C, H, W) float32 tensor, plus time stamps.
 
         Years in a split are consecutive, so the result is one unbroken 6-hourly series.

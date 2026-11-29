@@ -262,19 +262,19 @@ def prepare(
     _write_json(cfg.cache_dir / "stats.json", stats)
     log(f"stats (train years {stats['computed_from_years']}) -> stats.json")
 
-    steps = {s: sum(steps_in_year(y, cfg.time_step_hours) for y in cfg.split_years(s))
-             for s in SPLITS}
+    steps = {
+        s: sum(steps_in_year(y, cfg.time_step_hours) for y in cfg.split_years(s)) for s in SPLITS
+    }
     meta = {
         "created_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "config": cfg.to_dict(),
-        "channels": [
-            {**vars(c), "units": ds[c.variable].attrs.get("units")} for c in cfg.channels
-        ],
+        "channels": [{**vars(c), "units": ds[c.variable].attrs.get("units")} for c in cfg.channels],
         "static": [{**vars(s), "units": ds[s.variable].attrs.get("units")} for s in cfg.static],
         "latitude": [float(v) for v in ds[LAT].values],
         "longitude": [float(v) for v in ds[LON].values],
-        "latitude_order": "south_to_north" if ds[LAT].values[0] < ds[LAT].values[-1] else
-                          "north_to_south",
+        "latitude_order": "south_to_north"
+        if ds[LAT].values[0] < ds[LAT].values[-1]
+        else "north_to_south",
         "array_axes": "[time, channel, latitude, longitude]",
         "steps_per_split": steps,
         "years": years,

@@ -33,12 +33,24 @@ def plot_fields(
         diverging = bool(field.min() < 0 < field.max())
         if diverging:
             limit = float(np.abs(field).max())
-            image = ax.imshow(field, origin="lower" if latitude[0] < latitude[-1] else "upper",
-                              extent=extent, cmap="RdBu_r", vmin=-limit, vmax=limit, aspect="auto")
+            image = ax.imshow(
+                field,
+                origin="lower" if latitude[0] < latitude[-1] else "upper",
+                extent=extent,
+                cmap="RdBu_r",
+                vmin=-limit,
+                vmax=limit,
+                aspect="auto",
+            )
         else:
-            image = ax.imshow(field, origin="lower" if latitude[0] < latitude[-1] else "upper",
-                              extent=extent, cmap="Blues", aspect="auto")
-        cbar = fig.colorbar(image, ax=ax, orientation="horizontal", pad=0.18, fraction=0.06)
+            image = ax.imshow(
+                field,
+                origin="lower" if latitude[0] < latitude[-1] else "upper",
+                extent=extent,
+                cmap="Blues",
+                aspect="auto",
+            )
+        cbar = fig.colorbar(image, ax=ax, orientation="horizontal", pad=0.3, fraction=0.06)
         cbar.ax.tick_params(labelsize=7, colors=TEXT_MUTED)
         cbar.set_label(unit or "", fontsize=8, color=TEXT_MUTED)
         ax.set_title(name, fontsize=10, color=TEXT, loc="left")
