@@ -1,0 +1,89 @@
+# =============================================================
+# rollout-engine .gitignore
+#
+# IMPORTANT: logs/ and results/ are NOT ignored on purpose.
+# Every log and result file must be committed (project rule 8).
+# Only large files go here; list each one in RUN_LOG.md with
+# its local path and size.
+# =============================================================
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+*.egg
+build/
+dist/
+wheels/
+.eggs/
+pip-wheel-metadata/
+
+# ---------- Virtual environments ----------
+.venv/
+venv/
+env/
+.conda/
+
+# ---------- Secrets and local settings ----------
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+kaggle.json
+.claude/settings.local.json
+
+# ---------- Testing, typing, linting caches ----------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+
+# ---------- Editors and OS ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Data (large, downloadable again) ----------
+data/
+*.zarr/
+*.nc
+*.grib
+*.grib2
+
+# ---------- Model checkpoints and exported engines ----------
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.plan
+*.trt
+
+# ---------- Big profiler traces (summaries ARE committed) ----------
+traces/
+*.nsys-rep
+*.ncu-rep
+*.qdrep
+*.sqlite
+*.pt.trace.json
+*.pt.trace.json.gz
+
+# ---------- Ray, compile and kernel caches ----------
+ray_results/
+/tmp/
+.triton/
+torch_compile_debug/
