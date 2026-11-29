@@ -1,0 +1,30 @@
+# Step 2: train a small ViT-style forecaster on ERA5 64x32 (one 6-hour step at a time).
+name: vit_small
+data_config: configs/data/era5_64x32.yaml
+
+model:
+  name: vit          # any registered StepModel (see rollout_engine/models)
+  patch: 2           # 2 x 2 grid boxes per token -> 16 x 32 = 512 tokens
+  dim: 256
+  depth: 6
+  heads: 8
+  mlp_ratio: 4.0
+
+train:
+  epochs: 10
+  batch_size: 32
+  lr: 5.0e-4
+  weight_decay: 0.05
+  warmup_steps: 500
+  grad_clip: 1.0
+  precision: bf16    # autocast for TRAINING only; inference precision is studied in Step 5
+  seed: 0
+  log_every: 200
+  max_steps: null    # set a number for a short timing probe
+
+eval:                # validation years only (2018-2019); the 2020 test year is not touched
+  lead_steps: [1, 4, 20]   # 6 hours, 1 day, 5 days
+  init_stride: 4           # one start time per day (00 UTC)
+  batch_size: 64
+
+checkpoint_dir: checkpoints   # inside the repo, ignored by git

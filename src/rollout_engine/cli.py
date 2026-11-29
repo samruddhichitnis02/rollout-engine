@@ -15,6 +15,7 @@ from rollout_engine.data.commands import DEFAULT_DATA_CONFIG, cmd_data_check, cm
 from rollout_engine.hardware import collect_hardware_report, format_report, gpu_state, slugify
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
+from rollout_engine.train_command import DEFAULT_TRAIN_CONFIG, cmd_train
 
 
 def cmd_hardware() -> int:
@@ -127,6 +128,12 @@ def build_parser() -> argparse.ArgumentParser:
             default=DEFAULT_DATA_CONFIG,
             help=f"data config YAML (default: {DEFAULT_DATA_CONFIG})",
         )
+
+    tr = sub.add_parser("train", help="train a model (Step 2) and score it vs baselines")
+    tr.add_argument("--config", type=Path, default=DEFAULT_TRAIN_CONFIG)
+    tr.add_argument("--epochs", type=int, default=None, help="override epochs in the config")
+    tr.add_argument("--max-steps", type=int, default=None, help="stop early (timing probe)")
+    tr.add_argument("--device", default="cuda")
     return parser
 
 
@@ -141,6 +148,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_data_prepare(args.config)
         if args.command == "data" and args.data_command == "check":
             return cmd_data_check(args.config)
+        if args.command == "train":
+            return cmd_train(args.config, args.epochs, args.max_steps, args.device)
     except Exception as exc:
         if getattr(exc, "_rollout_engine_logged", False):
             return 1  # traceback is already in the console and the log file

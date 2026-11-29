@@ -55,3 +55,8 @@ python_version = "3.12"
 strict = true
 files = ["src", "tests"]
 untyped_calls_exclude = ["torch"]  # some torch functions lack type hints
+
+[[tool.mypy.overrides]]
+# nn.Module.__call__ is typed as returning Any in torch, so model code returns "Any".
+module = ["rollout_engine.models.*", "test_models"]
+warn_return_any = false

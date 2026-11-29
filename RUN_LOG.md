@@ -13,12 +13,15 @@ log file, even from a failed or wrong run.
 | 2026-11-29 | step0 | CSV results were written with Windows line endings (CRLF); Git warned during the Step 0 commit. Contents were correct. | Git warning in the user's terminal. | `save_csv` now writes `\n` line endings. |
 | 2026-11-29 | step1 | Normalization std used the shortcut E[x²] − E[x]², which loses precision when values are large compared to their spread (e.g. geopotential). | Unit test against NumPy failed (relative error 1.6e-6 on a field with mean 5e4, spread 1), before any real data was processed. | Exact per-year moments merged with Chan's formula (`RunningMoments`); regression test with mean 1e8 passes at rtol 1e-9. |
 | 2026-11-29 | step1 | `.gitignore` rule `data/` matched every folder named `data`, so the new code in `src/rollout_engine/data/` and `configs/data/` would never have been committed. | Checked `git status` before handing over Step 1; `git check-ignore -v` confirmed the rule. | Changed to `/data/` (top-level folder only). |
+| 2026-11-29 | step2 | The train line in the training chart was a running mean since the start of each epoch, so it reset every epoch and showed fake drops at epoch boundaries. Validation line and all scores were correct. | Looked at `results/step2/2026-11-29_12-20-47_train_vit_small/training_curve.png`. | Train loss is now the mean over the last `log_every` steps only. That run's chart and `step_log.csv` are kept as-is. |
 
 ## Large files kept out of git
 
 | Date | Local path | Size | What it is |
 |---|---|---|---|
 | 2026-11-29 | `~/data/rollout-engine/era5_64x32` | 2.40 GiB | ERA5 era5_64x32 cache: 1979-2020 6-hourly, 5 channels, static fields, climatology, stats (rebuild: rollout-engine data prepare) |
+| 2026-11-29 | `checkpoints/vit_small/2026-11-29_12-19-22_train_vit_small_probe` | 37.3 MiB | Step 2 checkpoints (best.pt, last.pt) of vit_small; best sha256 18f4fac45a703dcf... |
+| 2026-11-29 | `checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small` | 37.3 MiB | Step 2 checkpoints (best.pt, last.pt) of vit_small; best sha256 57d543ed42010ca4... |
 
 ## Runs
 
@@ -32,3 +35,5 @@ log file, even from a failed or wrong run.
 | 2026-11-29 11:57:07 | step1 | data_prepare (`rollout-engine data prepare`) | [log](logs/step1/2026-11-29_11-57-07_data_prepare.log) | Cached ERA5 era5_64x32 1979-2020 (42 years; 42 downloaded, 0 already cached) at ~/data/rollout-engine/era5_64x32: 2.40 GiB; steps train 56980, val 2920, test 1464 |
 | 2026-11-29 12:03:15 | step1 | data_check (`rollout-engine data check`) | [log](logs/step1/2026-11-29_12-03-15_data_check.log) | Loader OK: train [56980, 5, 32, 64], val [2920, 5, 32, 64], test [1464, 5, 32, 64] float32; normalized train mean within 0.0000 of 0 and std within 0.0000 of 1; cache 2.40 GiB |
 | 2026-11-29 12:05:01 | step1 | data_check (`rollout-engine data check`) | [log](logs/step1/2026-11-29_12-05-01_data_check.log) | Loader OK: train [56980, 5, 32, 64], val [2920, 5, 32, 64], test [1464, 5, 32, 64] float32; normalized train mean within 0.0000 of 0 and std within 0.0000 of 1; cache 2.40 GiB |
+| 2026-11-29 12:19:22 | step2 | train_vit_small_probe (`rollout-engine train --max-steps 300`) | [log](logs/step2/2026-11-29_12-19-22_train_vit_small_probe.log) | probe, vit_small: 4,882,708 params, 300 steps in 0.4 min, best val loss 0.03033; z500 RMSE at 120 h (val 2018-19): model 1117, persistence 1001, climatology 784 m2/s2; checkpoint 18.7 MiB |
+| 2026-11-29 12:20:47 | step2 | train_vit_small (`rollout-engine train`) | [log](logs/step2/2026-11-29_12-20-47_train_vit_small.log) | vit_small: 4,882,708 params, 17800 steps in 19.6 min, best val loss 0.00542; z500 RMSE at 120 h (val 2018-19): model 716, persistence 1001, climatology 784 m2/s2; checkpoint 18.7 MiB |

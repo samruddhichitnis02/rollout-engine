@@ -93,8 +93,8 @@ class Era5Cache:
         return Normalizer(self.stats["mean"], self.stats["std"])
 
     def climatology(self) -> Climatology:
-        values = np.load(self.root / "climatology.npy", mmap_mode="r")
-        return Climatology(np.asarray(values), self.config.time_step_hours)
+        values = np.load(self.root / "climatology.npy")  # ~60 MB, loaded fully (writable)
+        return Climatology(values, self.config.time_step_hours)
 
     def static(self) -> np.ndarray:
         return np.asarray(np.load(self.root / "static.npy"))

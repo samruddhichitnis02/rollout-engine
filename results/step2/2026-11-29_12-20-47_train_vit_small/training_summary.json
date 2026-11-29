@@ -1,0 +1,13 @@
+{
+  "best": "checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt",
+  "last": "checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/last.pt",
+  "parameters": 4882708,
+  "steps": 17800,
+  "epochs_run": 10,
+  "train_seconds": 1179.0,
+  "peak_gpu_memory_gib": 0.993,
+  "best_val_loss": 0.005418353903248687,
+  "best_epoch": 10,
+  "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7",
+  "checkpoint_bytes": 19573360
+}

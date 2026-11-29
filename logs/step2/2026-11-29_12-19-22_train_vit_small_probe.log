@@ -1,0 +1,18 @@
+[run] 2026-11-29_12-19-22_train_vit_small_probe  step=step2  started=2026-11-29T12:19:22-08:00
+[run] log:     logs/step2/2026-11-29_12-19-22_train_vit_small_probe.log
+[run] results: results/step2/2026-11-29_12-19-22_train_vit_small_probe/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+NOTE: timing probe (max_steps=300); not a finished model.
+loading data ...
+train pairs 56979, val steps 2920, channels ['z500', 't850', 't2m', 'u10', 'v10']
+model vit: 4,882,708 parameters
+training: 10 epochs x 1780 steps (batch 32), total 300 steps, precision bf16
+epoch 1 step 200/300  loss 0.04384  lr 2.00e-04  441 samples/s
+epoch 1 step 300/300  loss 0.03955  lr 3.00e-04  468 samples/s
+== epoch 1: train loss 0.03955  val loss 0.03033  (26 s)
+   new best -> best.pt
+
+scoring the best checkpoint on the validation years (FP32) ...
+
+probe, vit_small: 4,882,708 params, 300 steps in 0.4 min, best val loss 0.03033; z500 RMSE at 120 h (val 2018-19): model 1117, persistence 1001, climatology 784 m2/s2; checkpoint 18.7 MiB
+[run] ok after 66.76 s

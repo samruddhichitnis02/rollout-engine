@@ -1,0 +1,122 @@
+[run] 2026-11-29_12-20-47_train_vit_small  step=step2  started=2026-11-29T12:20:47-08:00
+[run] log:     logs/step2/2026-11-29_12-20-47_train_vit_small.log
+[run] results: results/step2/2026-11-29_12-20-47_train_vit_small/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+loading data ...
+train pairs 56979, val steps 2920, channels ['z500', 't850', 't2m', 'u10', 'v10']
+model vit: 4,882,708 parameters
+training: 10 epochs x 1780 steps (batch 32), total 17800 steps, precision bf16
+epoch 1 step 200/17800  loss 0.04384  lr 2.00e-04  481 samples/s
+epoch 1 step 400/17800  loss 0.03669  lr 4.00e-04  504 samples/s
+epoch 1 step 600/17800  loss 0.03270  lr 5.00e-04  511 samples/s
+epoch 1 step 800/17800  loss 0.02945  lr 5.00e-04  515 samples/s
+epoch 1 step 1000/17800  loss 0.02689  lr 4.99e-04  517 samples/s
+epoch 1 step 1200/17800  loss 0.02489  lr 4.98e-04  518 samples/s
+epoch 1 step 1400/17800  loss 0.02328  lr 4.97e-04  519 samples/s
+epoch 1 step 1600/17800  loss 0.02189  lr 4.95e-04  519 samples/s
+== epoch 1: train loss 0.02080  val loss 0.01072  (115 s)
+   new best -> best.pt
+epoch 2 step 1800/17800  loss 0.01069  lr 4.93e-04  521 samples/s
+epoch 2 step 2000/17800  loss 0.01032  lr 4.91e-04  491 samples/s
+epoch 2 step 2200/17800  loss 0.00999  lr 4.88e-04  500 samples/s
+epoch 2 step 2400/17800  loss 0.00973  lr 4.85e-04  508 samples/s
+epoch 2 step 2600/17800  loss 0.00949  lr 4.82e-04  512 samples/s
+epoch 2 step 2800/17800  loss 0.00930  lr 4.79e-04  515 samples/s
+epoch 2 step 3000/17800  loss 0.00914  lr 4.75e-04  517 samples/s
+epoch 2 step 3200/17800  loss 0.00899  lr 4.71e-04  518 samples/s
+epoch 2 step 3400/17800  loss 0.00885  lr 4.66e-04  519 samples/s
+== epoch 2: train loss 0.00875  val loss 0.00768  (116 s)
+   new best -> best.pt
+epoch 3 step 3600/17800  loss 0.00763  lr 4.61e-04  528 samples/s
+epoch 3 step 3800/17800  loss 0.00760  lr 4.56e-04  523 samples/s
+epoch 3 step 4000/17800  loss 0.00754  lr 4.51e-04  522 samples/s
+epoch 3 step 4200/17800  loss 0.00750  lr 4.46e-04  522 samples/s
+epoch 3 step 4400/17800  loss 0.00744  lr 4.40e-04  521 samples/s
+epoch 3 step 4600/17800  loss 0.00739  lr 4.34e-04  521 samples/s
+epoch 3 step 4800/17800  loss 0.00735  lr 4.28e-04  521 samples/s
+epoch 3 step 5000/17800  loss 0.00731  lr 4.21e-04  520 samples/s
+epoch 3 step 5200/17800  loss 0.00727  lr 4.14e-04  520 samples/s
+== epoch 3: train loss 0.00724  val loss 0.00684  (115 s)
+   new best -> best.pt
+epoch 4 step 5400/17800  loss 0.00681  lr 4.07e-04  513 samples/s
+epoch 4 step 5600/17800  loss 0.00682  lr 4.00e-04  488 samples/s
+epoch 4 step 5800/17800  loss 0.00679  lr 3.93e-04  499 samples/s
+epoch 4 step 6000/17800  loss 0.00677  lr 3.85e-04  503 samples/s
+epoch 4 step 6200/17800  loss 0.00674  lr 3.78e-04  506 samples/s
+epoch 4 step 6400/17800  loss 0.00672  lr 3.70e-04  508 samples/s
+epoch 4 step 6600/17800  loss 0.00671  lr 3.62e-04  510 samples/s
+epoch 4 step 6800/17800  loss 0.00668  lr 3.54e-04  511 samples/s
+epoch 4 step 7000/17800  loss 0.00666  lr 3.45e-04  511 samples/s
+== epoch 4: train loss 0.00665  val loss 0.00640  (117 s)
+   new best -> best.pt
+epoch 5 step 7200/17800  loss 0.00640  lr 3.37e-04  513 samples/s
+epoch 5 step 7400/17800  loss 0.00640  lr 3.28e-04  512 samples/s
+epoch 5 step 7600/17800  loss 0.00638  lr 3.19e-04  514 samples/s
+epoch 5 step 7800/17800  loss 0.00637  lr 3.11e-04  513 samples/s
+epoch 5 step 8000/17800  loss 0.00635  lr 3.02e-04  512 samples/s
+epoch 5 step 8200/17800  loss 0.00633  lr 2.93e-04  512 samples/s
+epoch 5 step 8400/17800  loss 0.00631  lr 2.84e-04  511 samples/s
+epoch 5 step 8600/17800  loss 0.00630  lr 2.75e-04  511 samples/s
+epoch 5 step 8800/17800  loss 0.00628  lr 2.66e-04  511 samples/s
+== epoch 5: train loss 0.00628  val loss 0.00612  (117 s)
+   new best -> best.pt
+epoch 6 step 9000/17800  loss 0.00612  lr 2.57e-04  512 samples/s
+epoch 6 step 9200/17800  loss 0.00609  lr 2.48e-04  509 samples/s
+epoch 6 step 9400/17800  loss 0.00607  lr 2.39e-04  506 samples/s
+epoch 6 step 9600/17800  loss 0.00606  lr 2.30e-04  505 samples/s
+epoch 6 step 9800/17800  loss 0.00605  lr 2.21e-04  504 samples/s
+epoch 6 step 10000/17800  loss 0.00604  lr 2.12e-04  504 samples/s
+epoch 6 step 10200/17800  loss 0.00603  lr 2.03e-04  504 samples/s
+epoch 6 step 10400/17800  loss 0.00602  lr 1.94e-04  504 samples/s
+epoch 6 step 10600/17800  loss 0.00601  lr 1.85e-04  504 samples/s
+== epoch 6: train loss 0.00600  val loss 0.00588  (119 s)
+   new best -> best.pt
+epoch 7 step 10800/17800  loss 0.00585  lr 1.76e-04  505 samples/s
+epoch 7 step 11000/17800  loss 0.00583  lr 1.68e-04  506 samples/s
+epoch 7 step 11200/17800  loss 0.00583  lr 1.59e-04  505 samples/s
+epoch 7 step 11400/17800  loss 0.00582  lr 1.51e-04  505 samples/s
+epoch 7 step 11600/17800  loss 0.00582  lr 1.42e-04  503 samples/s
+epoch 7 step 11800/17800  loss 0.00581  lr 1.34e-04  503 samples/s
+epoch 7 step 12000/17800  loss 0.00580  lr 1.26e-04  503 samples/s
+epoch 7 step 12200/17800  loss 0.00579  lr 1.19e-04  503 samples/s
+epoch 7 step 12400/17800  loss 0.00578  lr 1.11e-04  502 samples/s
+== epoch 7: train loss 0.00578  val loss 0.00567  (119 s)
+   new best -> best.pt
+epoch 8 step 12600/17800  loss 0.00567  lr 1.03e-04  502 samples/s
+epoch 8 step 12800/17800  loss 0.00565  lr 9.62e-05  484 samples/s
+epoch 8 step 13000/17800  loss 0.00565  lr 8.91e-05  495 samples/s
+epoch 8 step 13200/17800  loss 0.00564  lr 8.23e-05  501 samples/s
+epoch 8 step 13400/17800  loss 0.00563  lr 7.57e-05  504 samples/s
+epoch 8 step 13600/17800  loss 0.00563  lr 6.93e-05  506 samples/s
+epoch 8 step 13800/17800  loss 0.00562  lr 6.31e-05  507 samples/s
+epoch 8 step 14000/17800  loss 0.00561  lr 5.72e-05  507 samples/s
+epoch 8 step 14200/17800  loss 0.00560  lr 5.16e-05  507 samples/s
+== epoch 8: train loss 0.00560  val loss 0.00553  (118 s)
+   new best -> best.pt
+epoch 9 step 14400/17800  loss 0.00551  lr 4.62e-05  510 samples/s
+epoch 9 step 14600/17800  loss 0.00551  lr 4.11e-05  504 samples/s
+epoch 9 step 14800/17800  loss 0.00550  lr 3.62e-05  504 samples/s
+epoch 9 step 15000/17800  loss 0.00550  lr 3.16e-05  503 samples/s
+epoch 9 step 15200/17800  loss 0.00550  lr 2.74e-05  502 samples/s
+epoch 9 step 15400/17800  loss 0.00549  lr 2.34e-05  502 samples/s
+epoch 9 step 15600/17800  loss 0.00548  lr 1.97e-05  502 samples/s
+epoch 9 step 15800/17800  loss 0.00548  lr 1.63e-05  502 samples/s
+epoch 9 step 16000/17800  loss 0.00548  lr 1.33e-05  501 samples/s
+== epoch 9: train loss 0.00548  val loss 0.00545  (119 s)
+   new best -> best.pt
+epoch 10 step 16200/17800  loss 0.00542  lr 1.05e-05  506 samples/s
+epoch 10 step 16400/17800  loss 0.00541  lr 8.05e-06  505 samples/s
+epoch 10 step 16600/17800  loss 0.00541  lr 5.92e-06  504 samples/s
+epoch 10 step 16800/17800  loss 0.00541  lr 4.12e-06  504 samples/s
+epoch 10 step 17000/17800  loss 0.00541  lr 2.64e-06  504 samples/s
+epoch 10 step 17200/17800  loss 0.00541  lr 1.49e-06  503 samples/s
+epoch 10 step 17400/17800  loss 0.00541  lr 6.63e-07  502 samples/s
+epoch 10 step 17600/17800  loss 0.00540  lr 1.67e-07  502 samples/s
+epoch 10 step 17800/17800  loss 0.00540  lr 4.12e-12  501 samples/s
+== epoch 10: train loss 0.00540  val loss 0.00542  (120 s)
+   new best -> best.pt
+
+scoring the best checkpoint on the validation years (FP32) ...
+
+vit_small: 4,882,708 params, 17800 steps in 19.6 min, best val loss 0.00542; z500 RMSE at 120 h (val 2018-19): model 716, persistence 1001, climatology 784 m2/s2; checkpoint 18.7 MiB
+[run] ok after 1225.85 s

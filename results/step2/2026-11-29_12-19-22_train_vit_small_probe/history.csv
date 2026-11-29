@@ -1,0 +1,2 @@
+epoch,steps,train_loss,val_loss,seconds
+1,300,0.03955028216044108,0.030331273322319406,26.2
