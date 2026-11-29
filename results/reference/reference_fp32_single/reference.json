@@ -1,0 +1,17 @@
+{
+  "config": "reference_fp32_single",
+  "checkpoint": "checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt",
+  "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7",
+  "starts": 356,
+  "members": 1,
+  "steps": 40,
+  "rollouts": 356,
+  "model_steps": 14240,
+  "seconds": 28.46,
+  "precision": "fp32",
+  "deterministic": true,
+  "shards": "results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single/shards",
+  "note": "wall time of the whole scored job; proper speed benchmarks are Step 4",
+  "run_id": "2026-11-29_13-56-23_rollout_reference_fp32_single",
+  "log": "logs/step3/2026-11-29_13-56-23_rollout_reference_fp32_single.log"
+}

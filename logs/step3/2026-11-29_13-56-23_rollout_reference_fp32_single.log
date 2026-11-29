@@ -1,0 +1,16 @@
+[run] 2026-11-29_13-56-23_rollout_reference_fp32_single  step=step3  started=2026-11-29T13:56:23-08:00
+[run] log:     logs/step3/2026-11-29_13-56-23_rollout_reference_fp32_single.log
+[run] results: results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+model best.pt (sha256 57d543ed42010ca4...), precision fp32, deterministic True
+356 starts (2020-01-01T00:00:00.000000000 .. 2020-12-21T00:00:00.000000000) x 1 members = 356 rollouts x 40 steps
+batch 0: starts 64/356  (5.5 s)
+batch 1: starts 128/356  (10.5 s)
+batch 2: starts 192/356  (15.5 s)
+batch 3: starts 256/356  (20.5 s)
+batch 4: starts 320/356  (25.5 s)
+batch 5: starts 356/356  (28.5 s)
+saved as the reference: results/reference/reference_fp32_single
+
+reference_fp32_single: 356 starts x 1 members x 40 steps (fp32) in 28.5 s; model z500 RMSE day 1/5/10 = 177 / 722 / 1026 m2/s2; saved as reference
+[run] ok after 31.66 s

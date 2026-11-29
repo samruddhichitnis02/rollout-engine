@@ -1,0 +1,20 @@
+# Step 3 reference without an ensemble: one forecast per start (no noise).
+name: reference_fp32_single
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+starts:
+  split: test
+  first: "2020-01-01T00"
+  last: null
+  stride_hours: 24
+
+steps: 40
+ensemble:
+  size: 1
+
+starts_per_batch: 64
+precision: fp32
+deterministic: true
+baselines: true

@@ -22,6 +22,7 @@ dependencies = [
     "xarray==2026.9.0",
     "zarr==3.4.2",
     "gcsfs==2026.10.1",
+    "pyarrow==26.0.1",
 ]
 
 [project.optional-dependencies]
@@ -30,6 +31,7 @@ dev = [
     "ruff==0.17.6",
     "mypy==2.4.1",
     "types-PyYAML==6.0.12.20261122",
+    "pandas-stubs==3.1.0.261029",
 ]
 
 [project.scripts]
@@ -60,3 +62,7 @@ untyped_calls_exclude = ["torch"]  # some torch functions lack type hints
 # nn.Module.__call__ is typed as returning Any in torch, so model code returns "Any".
 module = ["rollout_engine.models.*", "test_models"]
 warn_return_any = false
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]  # no type information shipped
+ignore_missing_imports = true

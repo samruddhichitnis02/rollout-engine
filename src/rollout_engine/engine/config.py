@@ -1,0 +1,72 @@
+"""Rollout config (YAML): model, start times, steps, ensemble, batch size, precision."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from rollout_engine.engine.precision import PRECISIONS
+
+
+@dataclass(frozen=True)
+class RolloutConfig:
+    name: str
+    checkpoint: Path
+    checkpoint_sha256: str | None  # if set, the run refuses a different checkpoint file
+    data_config: Path
+    split: str
+    first_start: str | None  # e.g. "2020-01-01T00"; None = first time in the split
+    last_start: str | None  # None = latest start that still has truth for every step
+    start_stride_hours: int
+    steps: int
+    ensemble_size: int
+    perturbation_scale: float  # std of Gaussian noise added to each member, normalized units
+    seed: int
+    starts_per_batch: int  # rollouts per batch = starts_per_batch * ensemble_size
+    precision: str
+    deterministic: bool
+    baselines: bool  # also score persistence and climatology
+
+    def to_dict(self) -> dict[str, Any]:
+        out = asdict(self)
+        out["checkpoint"] = str(self.checkpoint)
+        out["data_config"] = str(self.data_config)
+        return out
+
+
+def parse_rollout_config(raw: dict[str, Any]) -> RolloutConfig:
+    starts = raw["starts"]
+    ensemble = raw.get("ensemble", {})
+    cfg = RolloutConfig(
+        name=str(raw["name"]),
+        checkpoint=Path(raw["checkpoint"]),
+        checkpoint_sha256=raw.get("checkpoint_sha256"),
+        data_config=Path(raw["data_config"]),
+        split=str(starts["split"]),
+        first_start=starts.get("first"),
+        last_start=starts.get("last"),
+        start_stride_hours=int(starts["stride_hours"]),
+        steps=int(raw["steps"]),
+        ensemble_size=int(ensemble.get("size", 1)),
+        perturbation_scale=float(ensemble.get("perturbation_scale", 0.0)),
+        seed=int(ensemble.get("seed", 0)),
+        starts_per_batch=int(raw["starts_per_batch"]),
+        precision=str(raw["precision"]),
+        deterministic=bool(raw.get("deterministic", False)),
+        baselines=bool(raw.get("baselines", True)),
+    )
+    if cfg.precision not in PRECISIONS:
+        raise ValueError(f"precision must be one of {PRECISIONS}")
+    if cfg.steps < 1 or cfg.ensemble_size < 1 or cfg.starts_per_batch < 1:
+        raise ValueError("steps, ensemble size and starts_per_batch must be >= 1")
+    if cfg.ensemble_size > 1 and cfg.perturbation_scale <= 0:
+        raise ValueError("an ensemble needs perturbation_scale > 0")
+    return cfg
+
+
+def load_rollout_config(path: Path) -> RolloutConfig:
+    with path.open(encoding="utf-8") as f:
+        return parse_rollout_config(yaml.safe_load(f))

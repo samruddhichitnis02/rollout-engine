@@ -12,6 +12,7 @@ import torch
 from rollout_engine.bench.peaks import CalibrationConfig, run_calibration
 from rollout_engine.bench.plots import plot_calibration
 from rollout_engine.data.commands import DEFAULT_DATA_CONFIG, cmd_data_check, cmd_data_prepare
+from rollout_engine.engine.commands import cmd_compare, cmd_rollout
 from rollout_engine.hardware import collect_hardware_report, format_report, gpu_state, slugify
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
@@ -134,6 +135,19 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--epochs", type=int, default=None, help="override epochs in the config")
     tr.add_argument("--max-steps", type=int, default=None, help="stop early (timing probe)")
     tr.add_argument("--device", default="cuda")
+
+    ro = sub.add_parser("rollout", help="run + score batched rollouts from a YAML config (Step 3)")
+    ro.add_argument("--config", type=Path, required=True)
+    ro.add_argument("--device", default="cuda")
+    ro.add_argument(
+        "--save-reference",
+        action="store_true",
+        help="also store the summary under results/reference/<name>/",
+    )
+
+    cmp = sub.add_parser("compare", help="compare the score shards of two rollout runs")
+    cmp.add_argument("run_a", type=Path, help="results folder of run A")
+    cmp.add_argument("run_b", type=Path, help="results folder of run B")
     return parser
 
 
@@ -150,6 +164,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_data_check(args.config)
         if args.command == "train":
             return cmd_train(args.config, args.epochs, args.max_steps, args.device)
+        if args.command == "rollout":
+            return cmd_rollout(args.config, args.device, args.save_reference)
+        if args.command == "compare":
+            return cmd_compare(args.run_a, args.run_b)
     except Exception as exc:
         if getattr(exc, "_rollout_engine_logged", False):
             return 1  # traceback is already in the console and the log file

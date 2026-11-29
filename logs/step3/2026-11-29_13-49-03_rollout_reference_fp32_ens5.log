@@ -1,0 +1,33 @@
+[run] 2026-11-29_13-49-03_rollout_reference_fp32_ens5  step=step3  started=2026-11-29T13:49:03-08:00
+[run] log:     logs/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5.log
+[run] results: results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+model best.pt (sha256 57d543ed42010ca4...), precision fp32, deterministic True
+356 starts (2020-01-01T00:00:00.000000000 .. 2020-12-21T00:00:00.000000000) x 5 members = 1780 rollouts x 40 steps
+batch 0: starts 16/356  (7.0 s)
+batch 1: starts 32/356  (13.0 s)
+batch 2: starts 48/356  (19.1 s)
+batch 3: starts 64/356  (25.1 s)
+batch 4: starts 80/356  (31.1 s)
+batch 5: starts 96/356  (37.2 s)
+batch 6: starts 112/356  (43.3 s)
+batch 7: starts 128/356  (49.4 s)
+batch 8: starts 144/356  (55.5 s)
+batch 9: starts 160/356  (61.6 s)
+batch 10: starts 176/356  (67.7 s)
+batch 11: starts 192/356  (73.8 s)
+batch 12: starts 208/356  (80.0 s)
+batch 13: starts 224/356  (86.1 s)
+batch 14: starts 240/356  (92.2 s)
+batch 15: starts 256/356  (98.4 s)
+batch 16: starts 272/356  (104.5 s)
+batch 17: starts 288/356  (110.7 s)
+batch 18: starts 304/356  (116.9 s)
+batch 19: starts 320/356  (123.0 s)
+batch 20: starts 336/356  (129.2 s)
+batch 21: starts 352/356  (135.4 s)
+batch 22: starts 356/356  (137.2 s)
+saved as the reference: results/reference/reference_fp32_ens5
+
+reference_fp32_ens5: 356 starts x 5 members x 40 steps (fp32) in 137.2 s; model z500 RMSE day 1/5/10 = 179 / 708 / 936 m2/s2; saved as reference
+[run] ok after 141.54 s
