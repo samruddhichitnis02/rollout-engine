@@ -22,7 +22,7 @@ runs:
   job_batch80_80w: results/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w
   gate_batch10: results/step5/2026-11-29_17-48-06_gate
   gate_batch80_80w: results/step5/2026-11-29_17-51-14_gate
-  precision_study: results/step5/2026-11-29_20-55-45_precision_study
+  precision_study: results/step5/2026-11-29_22-25-43_precision_study
   trt_build: results/step5/2026-11-29_20-31-53_trt_build
   prec_job_tf32: results/step5/2026-11-29_20-08-02_rollout_prec_tf32_ens5
   prec_gate_tf32: results/step5/2026-11-29_20-10-18_gate
@@ -59,3 +59,9 @@ runs:
   prec_bench_trt_bf16: results/step5/2026-11-29_21-09-04_bench_prec_trt_bf16
   prec_bench_trt_int8: results/step5/2026-11-29_21-09-57_bench_prec_trt_int8
   batch_sweep_trt: results/step5/2026-11-29_21-12-34_sweep_batch_trt_fp16
+  prec_job_trt_int8_sq0.8: results/step5/2026-11-29_22-23-55_rollout_prec_trt_int8_sq0.8_ens5
+  prec_gate_trt_int8_sq0.8: results/step5/2026-11-29_22-24-35_gate
+  prec_bench_trt_int8_sq0.8: results/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8
+  trt_build_smoothquant: results/step5/2026-11-29_22-11-59_trt_build
+  smoothquant_val: results/step5/2026-11-29_22-16-15_smoothquant_alpha_val
+  profile_step: results/step5/2026-11-29_22-44-19_profile_step

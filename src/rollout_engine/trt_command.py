@@ -19,6 +19,7 @@ from rollout_engine.data.commands import resolve_config
 from rollout_engine.data.dataset import Era5Cache
 from rollout_engine.data.prepare import year_paths
 from rollout_engine.engine.numerics import PRESETS, Stepper, trt_cache_dir
+from rollout_engine.engine.smoothquant import channel_amax, smooth
 from rollout_engine.engine.tensorrt_backend import (
     build_engine,
     calibrate,
@@ -68,23 +69,35 @@ def cmd_trt_build(config_path: Path, device_name: str) -> int:
         records = []
         for fmt in raw["formats"]:
             t0 = time.perf_counter()
-            onnx_path = export_onnx(model, fmt, work / f"delta_{fmt}.onnx", int(raw["max_batch"]))
-            record: dict[str, Any] = {"format": fmt, "export_s": round(time.perf_counter() - t0, 1)}
-            if fmt == "int8":
+            record: dict[str, Any] = {"format": fmt}
+            net = model
+            samples = None
+            if fmt.startswith("int8"):
                 _, data_cfg = resolve_config(Path(raw["data_config"]))
                 cache = Era5Cache.open(data_cfg.cache_dir)
                 samples = calibration_samples(model, cache, raw["calibration"], device)
-                layers = calibrate(model, samples, device)
-                qdq = work / "delta_int8_qdq.onnx"
+            if fmt.startswith("int8_sq"):
+                # SmoothQuant: alpha from the format name, e.g. int8_sq0.5
+                alpha = float(fmt.removeprefix("int8_sq"))
+                assert samples is not None
+                net = smooth(model, channel_amax(model, samples, device), alpha)
+                record["smoothquant_alpha"] = alpha
+            onnx_path = export_onnx(net, fmt, work / f"delta_{fmt}.onnx", int(raw["max_batch"]))
+            record["export_s"] = round(time.perf_counter() - t0, 1)
+            if fmt.startswith("int8"):
+                assert samples is not None
+                layers = calibrate(net, samples, device)
+                qdq = work / f"delta_{fmt}_qdq.onnx"
                 record["quantized_matmuls"] = insert_int8_qdq(onnx_path, qdq, layers)
                 record["calibration_samples"] = len(samples)
                 record["activation_amax"] = {layer["name"]: layer["amax"] for layer in layers}
                 onnx_path = qdq
                 print(
-                    f"  int8: calibrated on {len(samples)} maps from {raw['calibration']['year']}; "
+                    f"  {fmt}: calibrated on {len(samples)} maps from "
+                    f"{raw['calibration']['year']}; "
                     f"{record['quantized_matmuls']} of {len(layers)} weight matmuls quantized"
                 )
-            plan = plan_path(cache_dir, model, fmt)
+            plan = plan_path(cache_dir, model, fmt)  # keyed by the ORIGINAL model
             t1 = time.perf_counter()
             record |= build_engine(
                 onnx_path,

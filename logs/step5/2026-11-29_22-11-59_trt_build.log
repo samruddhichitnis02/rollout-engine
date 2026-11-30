@@ -1,0 +1,357 @@
+[run] 2026-11-29_22-11-59_trt_build  step=step5  started=2026-11-29T22:11:59-08:00
+[run] log:     logs/step5/2026-11-29_22-11-59_trt_build.log
+[run] results: results/step5/2026-11-29_22-11-59_trt_build/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+W1129 22:12:15.376000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::nms
+W1129 22:12:15.380000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::roi_align
+W1129 22:12:15.383000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::roi_pool
+W1129 22:12:15.385000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::deform_conv2d
+[torch.onnx] Obtain model graph for `DeltaNet([...]` with `torch.export.export(..., strict=False)`...
+[torch.onnx] Obtain model graph for `DeltaNet([...]` with `torch.export.export(..., strict=False)`... ✅
+[torch.onnx] Run decompositions...
+[torch.onnx] Run decompositions... ✅
+[torch.onnx] Translate the graph into ONNX...
+[torch.onnx] Translate the graph into ONNX... ✅
+2026-11-29 22:12:20,313 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+[torch.onnx] Optimize the ONNX graph...
+2026-11-29 22:12:20,326 INFO onnx_ir.passes.common.unused_removal: Removed 1 unused nodes
+2026-11-29 22:12:20,327 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:12:20,329 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node_Shape_0' because it is graph input to preserve graph signature
+2026-11-29 22:12:20,330 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node__to_copy' because it is graph input to preserve graph signature
+2026-11-29 22:12:20,659 INFO onnx_ir.passes.common.unused_removal: Removed 138 unused nodes
+2026-11-29 22:12:20,660 INFO onnxscript.rewriter: Applied 31 of general pattern rewrite rules.
+2026-11-29 22:12:20,664 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:12:20,665 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node_Shape_0' because it is graph input to preserve graph signature
+2026-11-29 22:12:20,666 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node__to_copy' because it is graph input to preserve graph signature
+2026-11-29 22:12:20,853 INFO onnx_ir.passes.common.unused_removal: Removed 1 unused nodes
+2026-11-29 22:12:20,856 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+[torch.onnx] Optimize the ONNX graph... ✅
+2026-11-29 22:12:20,868 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_62' with existing initializer 'val_59'
+2026-11-29 22:12:20,868 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_123' with existing initializer 'val_59'
+2026-11-29 22:12:20,868 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_126' with existing initializer 'val_59'
+2026-11-29 22:12:20,868 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_187' with existing initializer 'val_59'
+2026-11-29 22:12:20,868 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_190' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_251' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_254' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_315' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_318' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_379' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_382' with existing initializer 'val_59'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_4' with existing initializer 'val_3'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_5' with existing initializer 'val_3'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_24' with existing initializer 'val_3'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_25' with existing initializer 'val_23'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_27' with existing initializer 'val_23'
+2026-11-29 22:12:20,869 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_28' with existing initializer 'val_3'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_30' with existing initializer 'val_23'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_32' with existing initializer 'val_29'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_34' with existing initializer 'val_23'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_53' with existing initializer 'val_47'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_426' with existing initializer 'val_424'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_90' with existing initializer 'val_23'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_91' with existing initializer 'val_3'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_92' with existing initializer 'val_23'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_94' with existing initializer 'val_3'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_95' with existing initializer 'val_29'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_96' with existing initializer 'val_23'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_98' with existing initializer 'val_29'
+2026-11-29 22:12:20,870 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_99' with existing initializer 'val_33'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_100' with existing initializer 'val_23'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_112' with existing initializer 'val_46'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_115' with existing initializer 'val_51'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_117' with existing initializer 'val_47'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_427' with existing initializer 'val_425'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_428' with existing initializer 'val_424'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_154' with existing initializer 'val_23'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_155' with existing initializer 'val_3'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_156' with existing initializer 'val_23'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_158' with existing initializer 'val_3'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_159' with existing initializer 'val_29'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_160' with existing initializer 'val_23'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_162' with existing initializer 'val_29'
+2026-11-29 22:12:20,871 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_163' with existing initializer 'val_33'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_164' with existing initializer 'val_23'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_176' with existing initializer 'val_46'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_179' with existing initializer 'val_51'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_181' with existing initializer 'val_47'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_429' with existing initializer 'val_425'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_430' with existing initializer 'val_424'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_218' with existing initializer 'val_23'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_219' with existing initializer 'val_3'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_220' with existing initializer 'val_23'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_222' with existing initializer 'val_3'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_223' with existing initializer 'val_29'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_224' with existing initializer 'val_23'
+2026-11-29 22:12:20,872 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_226' with existing initializer 'val_29'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_227' with existing initializer 'val_33'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_228' with existing initializer 'val_23'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_240' with existing initializer 'val_46'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_243' with existing initializer 'val_51'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_245' with existing initializer 'val_47'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_431' with existing initializer 'val_425'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_432' with existing initializer 'val_424'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_282' with existing initializer 'val_23'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_283' with existing initializer 'val_3'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_284' with existing initializer 'val_23'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_286' with existing initializer 'val_3'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_287' with existing initializer 'val_29'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_288' with existing initializer 'val_23'
+2026-11-29 22:12:20,873 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_290' with existing initializer 'val_29'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_291' with existing initializer 'val_33'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_292' with existing initializer 'val_23'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_304' with existing initializer 'val_46'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_307' with existing initializer 'val_51'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_309' with existing initializer 'val_47'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_433' with existing initializer 'val_425'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_434' with existing initializer 'val_424'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_346' with existing initializer 'val_23'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_347' with existing initializer 'val_3'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_348' with existing initializer 'val_23'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_350' with existing initializer 'val_3'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_351' with existing initializer 'val_29'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_352' with existing initializer 'val_23'
+2026-11-29 22:12:20,874 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_354' with existing initializer 'val_29'
+2026-11-29 22:12:20,875 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_355' with existing initializer 'val_33'
+2026-11-29 22:12:20,875 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_356' with existing initializer 'val_23'
+2026-11-29 22:12:20,875 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_368' with existing initializer 'val_46'
+2026-11-29 22:12:20,875 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_371' with existing initializer 'val_51'
+2026-11-29 22:12:20,875 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_373' with existing initializer 'val_47'
+2026-11-29 22:12:20,875 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_435' with existing initializer 'val_425'
+  int8_sq0.5: calibrated on 365 maps from 2017; 25 of 25 weight matmuls quantized
+  int8_sq0.5: engine 7.9 MiB, built in 57.7 s -> checkpoints/tensorrt/a4e06f1eac0198bd_int8_sq0.5_trt11.5.0.63.plan
+W1129 22:13:33.276000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::nms
+W1129 22:13:33.278000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::roi_align
+W1129 22:13:33.279000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::roi_pool
+[torch.onnx] Obtain model graph for `DeltaNet([...]` with `torch.export.export(..., strict=False)`...
+W1129 22:13:33.281000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::deform_conv2d
+[torch.onnx] Obtain model graph for `DeltaNet([...]` with `torch.export.export(..., strict=False)`... ✅
+[torch.onnx] Run decompositions...
+[torch.onnx] Run decompositions... ✅
+[torch.onnx] Translate the graph into ONNX...
+2026-11-29 22:13:35,578 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+[torch.onnx] Translate the graph into ONNX... ✅
+2026-11-29 22:13:35,590 INFO onnx_ir.passes.common.unused_removal: Removed 1 unused nodes
+[torch.onnx] Optimize the ONNX graph...
+2026-11-29 22:13:35,591 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:13:35,593 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node_Shape_0' because it is graph input to preserve graph signature
+2026-11-29 22:13:35,594 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node__to_copy' because it is graph input to preserve graph signature
+2026-11-29 22:13:35,933 INFO onnx_ir.passes.common.unused_removal: Removed 138 unused nodes
+2026-11-29 22:13:35,934 INFO onnxscript.rewriter: Applied 31 of general pattern rewrite rules.
+2026-11-29 22:13:35,938 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:13:35,939 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node_Shape_0' because it is graph input to preserve graph signature
+2026-11-29 22:13:35,939 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node__to_copy' because it is graph input to preserve graph signature
+2026-11-29 22:13:36,136 INFO onnx_ir.passes.common.unused_removal: Removed 1 unused nodes
+2026-11-29 22:13:36,140 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+[torch.onnx] Optimize the ONNX graph... ✅
+2026-11-29 22:13:36,152 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_62' with existing initializer 'val_59'
+2026-11-29 22:13:36,152 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_123' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_126' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_187' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_190' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_251' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_254' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_315' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_318' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_379' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_382' with existing initializer 'val_59'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_4' with existing initializer 'val_3'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_5' with existing initializer 'val_3'
+2026-11-29 22:13:36,153 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_24' with existing initializer 'val_3'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_25' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_27' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_28' with existing initializer 'val_3'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_30' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_32' with existing initializer 'val_29'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_34' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_53' with existing initializer 'val_47'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_426' with existing initializer 'val_424'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_90' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_91' with existing initializer 'val_3'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_92' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_94' with existing initializer 'val_3'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_95' with existing initializer 'val_29'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_96' with existing initializer 'val_23'
+2026-11-29 22:13:36,154 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_98' with existing initializer 'val_29'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_99' with existing initializer 'val_33'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_100' with existing initializer 'val_23'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_112' with existing initializer 'val_46'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_115' with existing initializer 'val_51'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_117' with existing initializer 'val_47'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_427' with existing initializer 'val_425'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_428' with existing initializer 'val_424'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_154' with existing initializer 'val_23'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_155' with existing initializer 'val_3'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_156' with existing initializer 'val_23'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_158' with existing initializer 'val_3'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_159' with existing initializer 'val_29'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_160' with existing initializer 'val_23'
+2026-11-29 22:13:36,155 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_162' with existing initializer 'val_29'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_163' with existing initializer 'val_33'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_164' with existing initializer 'val_23'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_176' with existing initializer 'val_46'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_179' with existing initializer 'val_51'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_181' with existing initializer 'val_47'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_429' with existing initializer 'val_425'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_430' with existing initializer 'val_424'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_218' with existing initializer 'val_23'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_219' with existing initializer 'val_3'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_220' with existing initializer 'val_23'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_222' with existing initializer 'val_3'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_223' with existing initializer 'val_29'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_224' with existing initializer 'val_23'
+2026-11-29 22:13:36,156 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_226' with existing initializer 'val_29'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_227' with existing initializer 'val_33'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_228' with existing initializer 'val_23'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_240' with existing initializer 'val_46'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_243' with existing initializer 'val_51'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_245' with existing initializer 'val_47'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_431' with existing initializer 'val_425'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_432' with existing initializer 'val_424'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_282' with existing initializer 'val_23'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_283' with existing initializer 'val_3'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_284' with existing initializer 'val_23'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_286' with existing initializer 'val_3'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_287' with existing initializer 'val_29'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_288' with existing initializer 'val_23'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_290' with existing initializer 'val_29'
+2026-11-29 22:13:36,157 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_291' with existing initializer 'val_33'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_292' with existing initializer 'val_23'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_304' with existing initializer 'val_46'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_307' with existing initializer 'val_51'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_309' with existing initializer 'val_47'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_433' with existing initializer 'val_425'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_434' with existing initializer 'val_424'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_346' with existing initializer 'val_23'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_347' with existing initializer 'val_3'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_348' with existing initializer 'val_23'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_350' with existing initializer 'val_3'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_351' with existing initializer 'val_29'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_352' with existing initializer 'val_23'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_354' with existing initializer 'val_29'
+2026-11-29 22:13:36,158 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_355' with existing initializer 'val_33'
+2026-11-29 22:13:36,159 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_356' with existing initializer 'val_23'
+2026-11-29 22:13:36,159 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_368' with existing initializer 'val_46'
+2026-11-29 22:13:36,159 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_371' with existing initializer 'val_51'
+2026-11-29 22:13:36,159 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_373' with existing initializer 'val_47'
+2026-11-29 22:13:36,159 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_435' with existing initializer 'val_425'
+  int8_sq0.65: calibrated on 365 maps from 2017; 25 of 25 weight matmuls quantized
+  int8_sq0.65: engine 7.9 MiB, built in 52.9 s -> checkpoints/tensorrt/a4e06f1eac0198bd_int8_sq0.65_trt11.5.0.63.plan
+W1129 22:14:42.764000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::nms
+W1129 22:14:42.766000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::roi_align
+W1129 22:14:42.768000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::roi_pool
+[torch.onnx] Obtain model graph for `DeltaNet([...]` with `torch.export.export(..., strict=False)`...
+W1129 22:14:42.769000 492 torch/onnx/_internal/exporter/_registration.py:107] torchvision is not installed. Skipping torchvision::deform_conv2d
+[torch.onnx] Obtain model graph for `DeltaNet([...]` with `torch.export.export(..., strict=False)`... ✅
+[torch.onnx] Run decompositions...
+[torch.onnx] Run decompositions... ✅
+[torch.onnx] Translate the graph into ONNX...
+2026-11-29 22:14:45,310 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+[torch.onnx] Translate the graph into ONNX... ✅
+2026-11-29 22:14:45,324 INFO onnx_ir.passes.common.unused_removal: Removed 1 unused nodes
+2026-11-29 22:14:45,325 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:14:45,327 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node_Shape_0' because it is graph input to preserve graph signature
+2026-11-29 22:14:45,328 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node__to_copy' because it is graph input to preserve graph signature
+[torch.onnx] Optimize the ONNX graph...
+2026-11-29 22:14:45,751 INFO onnx_ir.passes.common.unused_removal: Removed 138 unused nodes
+2026-11-29 22:14:45,752 INFO onnxscript.rewriter: Applied 31 of general pattern rewrite rules.
+2026-11-29 22:14:45,756 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:14:45,757 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node_Shape_0' because it is graph input to preserve graph signature
+2026-11-29 22:14:45,758 INFO onnxscript.optimizer._constant_folding: Skipping constant folding for node 'node__to_copy' because it is graph input to preserve graph signature
+2026-11-29 22:14:45,961 INFO onnx_ir.passes.common.unused_removal: Removed 1 unused nodes
+2026-11-29 22:14:45,966 INFO onnx_ir.passes.common.unused_removal: No unused functions to remove
+2026-11-29 22:14:45,979 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_62' with existing initializer 'val_59'
+2026-11-29 22:14:45,979 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_123' with existing initializer 'val_59'
+2026-11-29 22:14:45,979 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_126' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_187' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_190' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_251' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_254' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_315' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_318' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_379' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_382' with existing initializer 'val_59'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_4' with existing initializer 'val_3'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_5' with existing initializer 'val_3'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_24' with existing initializer 'val_3'
+2026-11-29 22:14:45,980 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_25' with existing initializer 'val_23'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_27' with existing initializer 'val_23'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_28' with existing initializer 'val_3'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_30' with existing initializer 'val_23'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_32' with existing initializer 'val_29'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_34' with existing initializer 'val_23'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_53' with existing initializer 'val_47'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_426' with existing initializer 'val_424'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_90' with existing initializer 'val_23'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_91' with existing initializer 'val_3'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_92' with existing initializer 'val_23'
+2026-11-29 22:14:45,981 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_94' with existing initializer 'val_3'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_95' with existing initializer 'val_29'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_96' with existing initializer 'val_23'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_98' with existing initializer 'val_29'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_99' with existing initializer 'val_33'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_100' with existing initializer 'val_23'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_112' with existing initializer 'val_46'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_115' with existing initializer 'val_51'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_117' with existing initializer 'val_47'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_427' with existing initializer 'val_425'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_428' with existing initializer 'val_424'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_154' with existing initializer 'val_23'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_155' with existing initializer 'val_3'
+2026-11-29 22:14:45,982 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_156' with existing initializer 'val_23'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_158' with existing initializer 'val_3'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_159' with existing initializer 'val_29'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_160' with existing initializer 'val_23'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_162' with existing initializer 'val_29'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_163' with existing initializer 'val_33'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_164' with existing initializer 'val_23'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_176' with existing initializer 'val_46'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_179' with existing initializer 'val_51'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_181' with existing initializer 'val_47'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_429' with existing initializer 'val_425'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_430' with existing initializer 'val_424'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_218' with existing initializer 'val_23'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_219' with existing initializer 'val_3'
+2026-11-29 22:14:45,983 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_220' with existing initializer 'val_23'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_222' with existing initializer 'val_3'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_223' with existing initializer 'val_29'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_224' with existing initializer 'val_23'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_226' with existing initializer 'val_29'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_227' with existing initializer 'val_33'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_228' with existing initializer 'val_23'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_240' with existing initializer 'val_46'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_243' with existing initializer 'val_51'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_245' with existing initializer 'val_47'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_431' with existing initializer 'val_425'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_432' with existing initializer 'val_424'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_282' with existing initializer 'val_23'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_283' with existing initializer 'val_3'
+2026-11-29 22:14:45,984 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_284' with existing initializer 'val_23'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_286' with existing initializer 'val_3'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_287' with existing initializer 'val_29'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_288' with existing initializer 'val_23'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_290' with existing initializer 'val_29'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_291' with existing initializer 'val_33'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_292' with existing initializer 'val_23'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_304' with existing initializer 'val_46'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_307' with existing initializer 'val_51'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_309' with existing initializer 'val_47'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_433' with existing initializer 'val_425'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_434' with existing initializer 'val_424'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_346' with existing initializer 'val_23'
+2026-11-29 22:14:45,985 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_347' with existing initializer 'val_3'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_348' with existing initializer 'val_23'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_350' with existing initializer 'val_3'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_351' with existing initializer 'val_29'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_352' with existing initializer 'val_23'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_354' with existing initializer 'val_29'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_355' with existing initializer 'val_33'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_356' with existing initializer 'val_23'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_368' with existing initializer 'val_46'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_371' with existing initializer 'val_51'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_373' with existing initializer 'val_47'
+2026-11-29 22:14:45,986 INFO onnx_ir.passes.common.initializer_deduplication: Replaced initializer 'val_435' with existing initializer 'val_425'
+[torch.onnx] Optimize the ONNX graph... ✅
+  int8_sq0.8: calibrated on 365 maps from 2017; 25 of 25 weight matmuls quantized
+  int8_sq0.8: engine 7.9 MiB, built in 57.3 s -> checkpoints/tensorrt/a4e06f1eac0198bd_int8_sq0.8_trt11.5.0.63.plan
+built TensorRT engines: int8_sq0.5 (7.9 MiB), int8_sq0.65 (7.9 MiB), int8_sq0.8 (7.9 MiB)
+[run] ok after 229.98 s

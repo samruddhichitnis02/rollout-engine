@@ -21,7 +21,12 @@ import pandas as pd
 import yaml
 from matplotlib.figure import Figure
 
-from rollout_engine.report_precision import best_passing, precision_parts
+from rollout_engine.report_precision import (
+    best_passing,
+    precision_parts,
+    profile_parts,
+    smoothquant_parts,
+)
 from rollout_engine.report_step5 import busy_from, step5_parts
 from rollout_engine.runlog import Run, find_repo_root, start_run
 
@@ -424,6 +429,12 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     if "precision_study" in src.runs:
         p_blocks, p_figures = precision_parts(src, md_table)
         s5_blocks |= p_blocks
+        if "smoothquant_val" in src.runs:
+            s5_blocks |= smoothquant_parts(src, md_table)
+        if "profile_step" in src.runs:
+            pr_blocks, pr_figures = profile_parts(src, md_table)
+            s5_blocks |= pr_blocks
+            p_figures += pr_figures
         s5_figures += p_figures
     best_job = max(
         (p for p in src.json("batch_sweep", "sweep.json")["job_points"] if p["status"] == "ok"),

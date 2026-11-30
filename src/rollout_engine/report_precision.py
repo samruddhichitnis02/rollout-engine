@@ -400,10 +400,18 @@ def precision_findings(study: dict[str, dict[str, str]], src: Sources, base_spee
         i8 = gate("trt_int8")["headline"]["max_rel_rmse_diff"]
         f4 = gate("nvfp4_sim_keep_ends")["headline"]["max_rel_rmse_diff"]
         limit = 100 * gate("trt_int8")["limits"]["max_rel_rmse"]
+        sq = "trt_int8_sq0.8"
+        sq_text = (
+            " SmoothQuant brings this down to "
+            f"{100 * gate(sq)['headline']['max_rel_rmse_diff']:.1f}"
+            f" % (and runs at {speed(sq):,.0f} steps per second), still too much."
+            if f"prec_gate_{sq}" in src.runs and f"prec_bench_{sq}" in src.runs
+            else ""
+        )
         lines.append(
             f"5. **8-bit is the fastest but not accurate enough; 4-bit is far off.** TensorRT "
             f"INT8 runs at {speed('trt_int8'):,.0f} steps per second, but changes the error by up "
-            f"to {100 * i8:.1f} % (limit {limit:.1f} %). The best 4-bit option (NVFP4, "
+            f"to {100 * i8:.1f} % (limit {limit:.1f} %).{sq_text} The best 4-bit option (NVFP4, "
             f"simulated) changes it by up to {100 * f4:.0f} %. Without retraining the model for "
             "these formats, the rounding errors pile up over the 40 steps."
         )
@@ -439,3 +447,137 @@ def best_passing(src: Sources) -> dict[str, Any] | None:
                 "base_job_seconds": src.json("job_batch80_80w", "rollout_info.json")["seconds"],
             }
     return best
+
+
+# --------------------------------------------------------------------------- SmoothQuant
+
+
+def smoothquant_parts(src: Sources, md_table: Any) -> dict[str, str]:
+    """How the SmoothQuant alpha was chosen (validation years) and the 2020 result."""
+    val = _read_csv(src, "smoothquant_val", "summary.csv")
+    chosen = min((r for r in val if "sq" in r["mode"]), key=lambda r: float(r["z500_drift_day10"]))
+    rows = [
+        [
+            f"**{r['label']}**" if r is chosen else r["label"],
+            f"{float(r['z500_drift_day10']):.0f}",
+            f"{float(r['worst_rmse_change_pct']):.2f} %",
+        ]
+        for r in val
+    ]
+    mode = chosen["mode"]
+    plain = src.json("prec_gate_trt_int8", "gate.json")
+    lines = [
+        md_table(
+            [
+                "Validation years 2018-2019",
+                "z500 difference after 10 days",
+                "Largest increase in error",
+            ],
+            rows,
+        ),
+        "The SmoothQuant setting (alpha) with the smallest difference on the validation "
+        "years was chosen (**bold**) before looking at 2020. "
+        f"Evidence: {src.evidence('smoothquant_val', 'summary.csv')}",
+    ]
+    if f"prec_gate_{mode}" in src.runs:
+        gate = src.json(f"prec_gate_{mode}", "gate.json")
+        lines.append(
+            "**On 2020:** the largest change in error drops from "
+            f"{100 * plain['headline']['max_rel_rmse_diff']:.2f} % (plain INT8) to "
+            f"{100 * gate['headline']['max_rel_rmse_diff']:.2f} % with SmoothQuant; the limit "
+            f"is {100 * gate['limits']['max_rel_rmse']:.1f} %: "
+            f"**{'PASS' if gate['passed'] else 'FAIL'}**. "
+            f"Evidence: {src.evidence(f'prec_gate_{mode}', 'gate.json')}"
+        )
+    return {"smoothquant": "\n\n".join(lines)}
+
+
+# --------------------------------------------------------------------------- profile
+
+
+def profile_parts(src: Sources, md_table: Any) -> tuple[dict[str, str], list[tuple[str, Any]]]:
+    """Where the GPU time of one step goes, per format (from `rollout-engine profile`)."""
+    import json
+
+    from rollout_engine.step_profile import profile_chart
+
+    prof = src.json("profile_step", "profile.json")
+    modes = prof["modes"]
+    by = {m["mode"]: m for m in modes}
+    hw = json.loads(src.hardware.read_text(encoding="utf-8"))
+    peaks = {k: v["value"] for k, v in hw["peaks"]["matmul_tflops"].items()}
+
+    def ms(mode: str, kind: str) -> float:
+        return float(by[mode]["ms_by_kind"].get(kind, 0.0))
+
+    def rest(mode: str) -> float:
+        return float(by[mode]["kernel_ms_per_step"]) - ms(mode, "matmul") - ms(mode, "attention")
+
+    table = md_table(
+        [
+            "Number format",
+            "ms per step",
+            "GPU tasks per step",
+            "Matrix math, ms",
+            "Attention, ms",
+            "Everything else, ms",
+            "TFLOPS reached",
+            "Share of the top speed",
+        ],
+        [
+            [
+                m["label"],
+                f"{m['wall_ms_per_step']:.1f}",
+                f"{m['kernels_per_step']:.0f}",
+                f"{ms(m['mode'], 'matmul'):.1f}",
+                f"{ms(m['mode'], 'attention'):.1f}",
+                f"{rest(m['mode']):.1f}",
+                f"{m['tflops']:.1f}",
+                f"{m['pct_of_peak']:.0f} %" if m.get("pct_of_peak") else "– (no INT8 top speed)",
+            ]
+            for m in modes
+        ],
+    )
+    lines = []
+    if all(k in by for k in ("fp32", "fp16_fp32map", "trt_fp16")):
+        f32, f16, trt = by["fp32"], by["fp16_fp32map"], by["trt_fp16"]
+        lines += [
+            "1. **16-bit matrix math is about as much faster as the GPU's top speeds say.** "
+            f"Matrix math takes {ms('fp32', 'matmul'):.0f} ms per step in 32-bit and "
+            f"{ms('fp16_fp32map', 'matmul'):.0f} ms in FP16 "
+            f"({ms('fp32', 'matmul') / ms('fp16_fp32map', 'matmul'):.1f}× faster; the measured "
+            f"top speeds differ by {peaks['fp16'] / peaks['fp32']:.1f}×).",
+            f"2. **Attention gains much more: {ms('fp32', 'attention'):.0f} ms → "
+            f"{ms('fp16_fp32map', 'attention'):.0f} ms "
+            f"({ms('fp32', 'attention') / ms('fp16_fp32map', 'attention'):.0f}×).** In 32-bit, "
+            f"attention was {100 * ms('fp32', 'attention') / f32['kernel_ms_per_step']:.0f} % of "
+            "the step: PyTorch's fastest attention method only works in 16-bit.",
+            f"3. **TensorRT combines small steps.** {f16['kernels_per_step']:.0f} GPU tasks per "
+            f"step become {trt['kernels_per_step']:.0f}. Layer norms, copies and other small "
+            f"steps drop from {rest('fp16_fp32map'):.0f} ms to {rest('trt_fp16'):.0f} ms, and "
+            f"matrix math from {ms('fp16_fp32map', 'matmul'):.0f} to "
+            f"{ms('trt_fp16', 'matmul'):.0f} ms.",
+            f"4. **What is left.** TensorRT FP16 reaches {trt['tflops']:.0f} TFLOPS, "
+            f"{trt['pct_of_peak']:.0f} % of the FP16 top speed measured in Step 0. The rest of "
+            "the time goes to attention and the combined small steps (Step 6 measures why).",
+        ]
+    if "trt_int8" in by and "trt_fp16" in by:
+        lines.append(
+            "5. **Why INT8 helps so little:** its matrix math is faster "
+            f"({ms('trt_fp16', 'matmul'):.0f} → {ms('trt_int8', 'matmul'):.0f} ms), but matrix "
+            "math is only part of the step; attention and the other steps do not get faster. "
+            f"So the whole step only goes from {by['trt_fp16']['wall_ms_per_step']:.1f} to "
+            f"{by['trt_int8']['wall_ms_per_step']:.1f} ms."
+        )
+    note = (
+        f"\n\nOne step, {prof['batch']} forecasts at once, 80 W. *ms per step*: middle value of "
+        "timed steps without the profiler. *Matrix math / attention / everything else*: GPU "
+        "time from the profiler. *TFLOPS*: matrix and attention math, counted from the "
+        "model's size, divided by the time per step. Evidence: "
+        + src.evidence("profile_step", "profile.json")
+    )
+    blocks = {"profile_findings": "\n".join(lines), "profile_table": table + note}
+    figures: list[tuple[str, Any]] = [
+        ("precision_profile", profile_chart(modes, "Where the GPU time of one step goes")),
+    ]
+    return blocks, figures

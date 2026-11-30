@@ -195,3 +195,46 @@ def test_simulated_formats_change_the_forecast_a_little() -> None:
     assert all(e > 0 for e in errors.values())
     assert errors["int8_sim"] < errors["nvfp4_sim"]  # 8 bits beat 4 bits
     assert errors["nvfp4_sim"] < errors["nvfp4_all_sim"]  # rounding the map adds error
+
+
+# --------------------------------------------------------------------------- SmoothQuant
+
+
+def test_smoothquant_keeps_the_fp32_answer_and_flattens_activations() -> None:
+    from rollout_engine.engine.smoothquant import channel_amax, smooth
+
+    model = tiny_vit()
+    torch.manual_seed(5)
+    samples = torch.randn(16, 5, 4, 8)
+    samples[:, 0] *= 20  # one input channel much bigger than the rest: outliers downstream
+    amax = channel_amax(model, samples, CPU)
+    smoothed = smooth(model, amax, alpha=0.5)
+    x = torch.randn(4, 5, 4, 8)
+    x[:, 0] *= 20
+    with torch.no_grad():
+        assert torch.allclose(smoothed.delta(x), model.delta(x), rtol=1e-4, atol=1e-5)
+    after = channel_amax(smoothed, samples, CPU)
+    for name in ("blocks.0.attn.qkv", "blocks.1.mlp.0", "head"):
+        spread_before = float(amax[name].max() / amax[name].median())
+        spread_after = float(after[name].max() / after[name].median())
+        assert spread_after < spread_before  # channels are more even: easier to round
+    assert next(model.parameters()).dtype == torch.float32  # original untouched
+
+
+def test_smoothquant_alpha_zero_changes_nothing() -> None:
+    from rollout_engine.engine.smoothquant import channel_amax, smooth
+
+    model = tiny_vit()
+    amax = channel_amax(model, torch.randn(8, 5, 4, 8), CPU)
+    with pytest.raises(ValueError):
+        smooth(model, amax, alpha=1.5)
+    x = torch.randn(2, 5, 4, 8)
+    with torch.no_grad():
+        assert torch.allclose(smooth(model, amax, 0.0).delta(x), model.delta(x), atol=1e-5)
+
+
+def test_tensorrt_variant_only_for_int8() -> None:
+    with pytest.raises(ValueError):
+        parse_numerics({"base": "trt_fp16", "name": "x", "variant": "sq0.5"})
+    n = parse_numerics({"base": "trt_int8", "name": "trt_int8_sq05", "variant": "sq0.5"})
+    assert n.engine == "tensorrt" and n.variant == "sq0.5"

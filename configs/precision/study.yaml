@@ -26,6 +26,7 @@ modes:
   - trt_fp16              # TensorRT engines (build first: rollout-engine trt-build)
   - trt_bf16
   - trt_int8
+  - {base: trt_int8, name: trt_int8_sq0.8, label: "TensorRT INT8 + SmoothQuant (alpha 0.8)", variant: sq0.8}   # alpha chosen on 2018-2019
   # 3. which parts are sensitive: BF16 network + FP32 map, one group kept in FP32
   - {base: bf16_fp32map, name: bf16_fp32map_keep_embed, label: "+ input layer in 32-bit", keep_fp32: [embed]}
   - {base: bf16_fp32map, name: bf16_fp32map_keep_attn, label: "+ attention in 32-bit", keep_fp32: [attn]}
@@ -44,6 +45,6 @@ modes:
 
 groups:
   "16-bit: does keeping the map in 32-bit help?": [tf32, bf16, fp16, bf16_all, fp16_all, bf16_fp32map, fp16_fp32map]
-  "TensorRT engines": [trt_fp16, trt_bf16, trt_int8, fp16_fp32map]
+  "TensorRT engines": [trt_fp16, trt_bf16, trt_int8, trt_int8_sq0.8, fp16_fp32map]
   "BF16 network + 32-bit map: which part needs 32-bit?": [bf16_fp32map, bf16_fp32map_keep_embed, bf16_fp32map_keep_attn, bf16_fp32map_keep_mlp, bf16_fp32map_keep_norm, bf16_fp32map_keep_head, bf16]
   "8-bit and 4-bit, simulated": [int8_sim, mxfp4_w_sim, nvfp4_w_sim, mxfp4_sim, nvfp4_sim, mxfp4_sim_keep_ends, nvfp4_sim_keep_ends, nvfp4_all_sim]

@@ -20,6 +20,7 @@ from rollout_engine.report import cmd_report
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
 from rollout_engine.step5_commands import cmd_gate, cmd_sweep
+from rollout_engine.step_profile import cmd_profile
 from rollout_engine.train_command import DEFAULT_TRAIN_CONFIG, cmd_train
 from rollout_engine.trt_command import cmd_trt_build
 from rollout_engine.viz_command import cmd_gif
@@ -174,6 +175,10 @@ def build_parser() -> argparse.ArgumentParser:
     tb.add_argument("--config", type=Path, default=Path("configs/tensorrt/build.yaml"))
     tb.add_argument("--device", default="cuda")
 
+    pf = sub.add_parser("profile", help="where the GPU time of one step goes, per number format")
+    pf.add_argument("--config", type=Path, default=Path("configs/profile/step.yaml"))
+    pf.add_argument("--device", default="cuda")
+
     ga = sub.add_parser("gate", help="accuracy gate: compare a rollout run with the FP32 reference")
     ga.add_argument("candidate", type=Path, help="results folder of the candidate rollout run")
     ga.add_argument("--reference", type=Path, default=None, help="default: the saved reference")
@@ -217,6 +222,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_precision(args.config, args.device)
         if args.command == "trt-build":
             return cmd_trt_build(args.config, args.device)
+        if args.command == "profile":
+            return cmd_profile(args.config, args.device)
         if args.command == "gate":
             return cmd_gate(args.candidate, args.reference, args.config)
         if args.command == "gif":

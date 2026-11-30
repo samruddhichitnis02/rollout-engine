@@ -72,7 +72,7 @@ def export_onnx(model: StepModel, fmt: str, path: Path, max_batch: int) -> Path:
     """Export the change network in FP16 / BF16 (INT8 starts from the FP16 export)."""
     import copy
 
-    dtype = _DTYPES["fp16" if fmt == "int8" else fmt]
+    dtype = _DTYPES["fp16" if fmt.startswith("int8") else fmt]
     net = DeltaNet(copy.deepcopy(model).to(dtype).cpu().eval(), dtype).eval()
     example = torch.randn(2, *_state_shape(model))
     path.parent.mkdir(parents=True, exist_ok=True)

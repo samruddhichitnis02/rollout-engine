@@ -1,0 +1,24 @@
+# Step 5: choose the SmoothQuant alpha on the VALIDATION years 2018-2019 (never on 2020).
+# The alpha with the smallest drift from FP32 is then checked once on 2020 (accuracy gate).
+step: 5
+name: smoothquant_alpha_val
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+starts:
+  split: val
+  first: "2018-01-01T00"
+  stride_hours: 120       # a start every 5 days over 2018-2019
+steps: 40
+batch: 60
+
+modes:
+  - trt_fp16
+  - trt_int8
+  - {base: trt_int8, name: trt_int8_sq0.5, label: "TensorRT INT8 + SmoothQuant (alpha 0.5)", variant: sq0.5}
+  - {base: trt_int8, name: trt_int8_sq0.65, label: "TensorRT INT8 + SmoothQuant (alpha 0.65)", variant: sq0.65}
+  - {base: trt_int8, name: trt_int8_sq0.8, label: "TensorRT INT8 + SmoothQuant (alpha 0.8)", variant: sq0.8}
+
+groups:
+  "SmoothQuant alpha, validation years 2018-2019": [trt_fp16, trt_int8, trt_int8_sq0.5, trt_int8_sq0.65, trt_int8_sq0.8]

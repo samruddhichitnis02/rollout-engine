@@ -1,0 +1,18 @@
+[run] 2026-11-29_22-16-15_smoothquant_alpha_val  step=step5  started=2026-11-29T22:16:15-08:00
+[run] log:     logs/step5/2026-11-29_22-16-15_smoothquant_alpha_val.log
+[run] results: results/step5/2026-11-29_22-16-15_smoothquant_alpha_val/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+precision study: 144 start dates x 40 steps, 5 formats, each compared with FP32
+[11/29/2026-22:16:19] [TRT] [W] WARNING The logger passed into createInferRuntime differs from one already registered for an existing builder, runtime, or refitter. So the current new logger is ignored, and TensorRT will use the existing one which is returned by nvinfer1::getLogger() instead.
+[11/29/2026-22:16:20] [TRT] [W] WARNING The logger passed into createInferRuntime differs from one already registered for an existing builder, runtime, or refitter. So the current new logger is ignored, and TensorRT will use the existing one which is returned by nvinfer1::getLogger() instead.
+[11/29/2026-22:16:20] [TRT] [W] WARNING The logger passed into createInferRuntime differs from one already registered for an existing builder, runtime, or refitter. So the current new logger is ignored, and TensorRT will use the existing one which is returned by nvinfer1::getLogger() instead.
+[11/29/2026-22:16:21] [TRT] [W] WARNING The logger passed into createInferRuntime differs from one already registered for an existing builder, runtime, or refitter. So the current new logger is ignored, and TensorRT will use the existing one which is returned by nvinfer1::getLogger() instead.
+  starts 60/144
+  starts 120/144
+  starts 144/144
+  trt_fp16                   z500 drift day1     1.681  day10    42.83 (  4.2 % of error)  worst skill change   0.09 %  2.5 s
+  trt_int8                   z500 drift day1    29.401  day10   505.99 ( 49.8 % of error)  worst skill change   2.46 %  2.6 s
+  trt_int8_sq0.5             z500 drift day1    24.017  day10   444.79 ( 43.7 % of error)  worst skill change   1.52 %  2.4 s
+  trt_int8_sq0.65            z500 drift day1    22.858  day10   442.07 ( 43.5 % of error)  worst skill change   1.40 %  2.4 s
+  trt_int8_sq0.8             z500 drift day1    21.711  day10   421.90 ( 41.5 % of error)  worst skill change   1.44 %  14.3 s
+[run] ok after 431.18 s

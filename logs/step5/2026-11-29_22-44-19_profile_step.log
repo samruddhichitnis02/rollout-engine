@@ -1,0 +1,24 @@
+[run] 2026-11-29_22-44-19_profile_step  step=step5  started=2026-11-29T22:44:19-08:00
+[run] log:     logs/step5/2026-11-29_22-44-19_profile_step.log
+[run] results: results/step5/2026-11-29_22-44-19_profile_step/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+USDT:2026-11-29 22:44:33 972:972 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-29 22:44:35 972:972 SyncActivityProfilerHandler.cpp:46] profiler_stop
+  fp32              168.43 ms/step,   173 kernels/step, GPU busy  98.6 %,  3.07 TFLOPS (36 % of 8.563 peak)  | copy / convert 10.65, other element-wise 10.74, layer norm 5.55, matmul 64.37, attention 74.81
+USDT:2026-11-29 22:44:39 972:972 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-29 22:44:40 972:972 SyncActivityProfilerHandler.cpp:46] profiler_stop
+  fp16               57.59 ms/step,   294 kernels/step, GPU busy  97.8 %,  8.97 TFLOPS (34 % of 26.263 peak)  | copy / convert 5.29, other element-wise 13.17, matmul 24.40, layer norm 5.72, attention 7.73
+USDT:2026-11-29 22:44:44 972:972 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-29 22:44:44 972:972 SyncActivityProfilerHandler.cpp:46] profiler_stop
+  fp16_fp32map       49.75 ms/step,   164 kernels/step, GPU busy  99.6 %, 10.38 TFLOPS (40 % of 26.263 peak)  | other element-wise 5.64, matmul 21.88, copy / convert 9.29, layer norm 4.89, attention 7.82
+USDT:2026-11-29 22:44:47 972:972 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-29 22:44:48 972:972 SyncActivityProfilerHandler.cpp:46] profiler_stop
+  trt_fp16           30.47 ms/step,    71 kernels/step, GPU busy 100.0 %, 16.95 TFLOPS (65 % of 26.263 peak)  | other element-wise 0.20, TensorRT fused 9.92, matmul 15.13, attention 5.23
+USDT:2026-11-29 22:44:50 972:972 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-29 22:44:50 972:972 SyncActivityProfilerHandler.cpp:46] profiler_stop
+  trt_int8           28.22 ms/step,    78 kernels/step, GPU busy 100.0 %, 18.30 TFLOPS  | other element-wise 0.20, TensorRT fused 10.56, matmul 9.45, attention 8.04, copy / convert 0.00
+USDT:2026-11-29 22:44:53 972:972 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-29 22:44:53 972:972 SyncActivityProfilerHandler.cpp:46] profiler_stop
+  trt_int8_sq0.8     26.15 ms/step,    79 kernels/step, GPU busy 100.0 %, 19.75 TFLOPS  | other element-wise 0.21, TensorRT fused 8.31, copy / convert 0.01, matmul 9.67, attention 8.03
+[run] ok after 34.67 s

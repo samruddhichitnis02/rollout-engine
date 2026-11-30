@@ -1,0 +1,65 @@
+{
+  "starts": 144,
+  "summary": [
+    {
+      "mode": "trt_fp16",
+      "label": "TensorRT FP16, 32-bit map",
+      "simulated": false,
+      "z500_drift_day1": 1.6807883900887748,
+      "z500_drift_day5": 9.445423968014717,
+      "z500_drift_day10": 42.82650286765502,
+      "z500_drift_vs_error_pct_day10": 4.212231732713949,
+      "t2m_drift_day10": 0.15467976626790922,
+      "worst_rmse_change_pct": 0.09325026438031264,
+      "seconds": 2.46
+    },
+    {
+      "mode": "trt_int8",
+      "label": "TensorRT INT8 matmuls, 32-bit map",
+      "simulated": false,
+      "z500_drift_day1": 29.400940175496515,
+      "z500_drift_day5": 166.42511662740228,
+      "z500_drift_day10": 505.9943696162373,
+      "z500_drift_vs_error_pct_day10": 49.767442998056055,
+      "t2m_drift_day10": 1.6125869221551035,
+      "worst_rmse_change_pct": 2.4573710074090744,
+      "seconds": 2.61
+    },
+    {
+      "mode": "trt_int8_sq0.5",
+      "label": "TensorRT INT8 + SmoothQuant (alpha 0.5)",
+      "simulated": false,
+      "z500_drift_day1": 24.017070915637348,
+      "z500_drift_day5": 135.70685973639613,
+      "z500_drift_day10": 444.79491216614525,
+      "z500_drift_vs_error_pct_day10": 43.74812599958945,
+      "t2m_drift_day10": 1.4420935357148166,
+      "worst_rmse_change_pct": 1.5168696920448903,
+      "seconds": 2.44
+    },
+    {
+      "mode": "trt_int8_sq0.65",
+      "label": "TensorRT INT8 + SmoothQuant (alpha 0.65)",
+      "simulated": false,
+      "z500_drift_day1": 22.858156990078463,
+      "z500_drift_day5": 132.27096294685728,
+      "z500_drift_day10": 442.0654017726839,
+      "z500_drift_vs_error_pct_day10": 43.47966302633104,
+      "t2m_drift_day10": 1.4168461611112106,
+      "worst_rmse_change_pct": 1.396719002044489,
+      "seconds": 2.41
+    },
+    {
+      "mode": "trt_int8_sq0.8",
+      "label": "TensorRT INT8 + SmoothQuant (alpha 0.8)",
+      "simulated": false,
+      "z500_drift_day1": 21.71113709875864,
+      "z500_drift_day5": 119.67306810292224,
+      "z500_drift_day10": 421.9001885484554,
+      "z500_drift_vs_error_pct_day10": 41.496298862730605,
+      "t2m_drift_day10": 1.3993943940583493,
+      "worst_rmse_change_pct": 1.442537240119999,
+      "seconds": 14.28
+    }
+  ]
+}

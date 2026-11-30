@@ -395,6 +395,7 @@ time, because Python sends it many small tasks one by one.*
 | 9 | TensorRT FP16, 32-bit map | 2624.8 (2620.7-2628.5) | 65.621 | 56.3 (46.5-78.4) | 58.985 | 0.03 | 99.5 | 80.00 | PASS | [log](logs/step5/2026-11-29_21-08-15_bench_prec_trt_fp16.log) |
 | 10 | TensorRT BF16, 32-bit map | 2354.4 (2351.3-2363.5) | 58.86 | 47.8 (39.7-63.0) | 53.976 | 0.03 | 99.6 | 80.00 | FAIL | [log](logs/step5/2026-11-29_21-09-04_bench_prec_trt_bf16.log) |
 | 11 | TensorRT INT8 matmuls, 32-bit map | 2844.6 (2842.3-2848.3) | 71.114 | 72.3 (49.5-83.1) | 63.169 | 0.03 | 99.5 | 80.00 | FAIL | [log](logs/step5/2026-11-29_21-09-57_bench_prec_trt_int8.log) |
+| 12 | TensorRT INT8 + SmoothQuant (alpha 0.8) | 3076.4 (3074.8-3080.1) | 76.91 | 63.4 (44.0-78.1) | 66.975 | 0.03 | 99.4 | 80.00 | FAIL | [log](logs/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8.log) |
 
 Measured (RTX 3060 Laptop GPU). One forecast = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
 <!-- /report:ladder -->
@@ -542,7 +543,7 @@ flowchart LR
 |---|---|---|
 | TF32 | 19 (inside 32-bit) | measured |
 | BF16 / FP16 | 16 | measured: everything 16-bit, or network 16-bit with the map in 32-bit, or PyTorch autocast |
-| TensorRT FP16 / BF16 / INT8 | 16 / 16 / 8 | measured with NVIDIA TensorRT (map kept in 32-bit), INT8 calibrated on 2017 weather (a training year) |
+| TensorRT FP16 / BF16 / INT8 | 16 / 16 / 8 | measured with NVIDIA TensorRT (map kept in 32-bit), INT8 calibrated on 2017 weather (a training year), also with SmoothQuant |
 | INT8, MXFP4, NVFP4 | 8 / 4 | simulated: numbers rounded exactly like the format, math still 32-bit. Accuracy only: this GPU has no 4-bit hardware |
 
 ![Speed vs accuracy](docs/figures/precision_tradeoff.png)
@@ -557,7 +558,7 @@ dots pass the accuracy check.*
 2. **FP16 beats BF16 on accuracy here.** 4 of 4 FP16 versions pass the accuracy check, 0 of 4 BF16 versions. After 10 days FP16 is 27 m²/s² away from 32-bit, BF16 201 (7× more). Both have 16 bits, but FP16 uses more of them for digits and fewer for range. Our numbers are scaled to a small range, so the extra digits matter more.
 3. **Keeping the map in 32-bit helps, at almost no cost.** The difference after 10 days drops by 20 % (BF16) and 26 % (FP16); the speed drops by at most 1.0 %.
 4. **No single layer is the problem.** Keeping any one part in 32-bit changes little (chart below). What helps more is keeping the running totals inside the network in 32-bit, which PyTorch's autocast does: 163 vs 201 m²/s².
-5. **8-bit is the fastest but not accurate enough; 4-bit is far off.** TensorRT INT8 runs at 2,845 steps per second, but changes the error by up to 1.5 % (limit 0.5 %). The best 4-bit option (NVFP4, simulated) changes it by up to 26 %. Without retraining the model for these formats, the rounding errors pile up over the 40 steps.
+5. **8-bit is the fastest but not accurate enough; 4-bit is far off.** TensorRT INT8 runs at 2,845 steps per second, but changes the error by up to 1.5 % (limit 0.5 %). SmoothQuant brings this down to 1.3 % (and runs at 3,076 steps per second), still too much. The best 4-bit option (NVFP4, simulated) changes it by up to 26 %. Without retraining the model for these formats, the rounding errors pile up over the 40 steps.
 6. **The best batch size did not move.** With TensorRT FP16, 80 forecasts at a time is still the fastest for the whole job.
 <!-- /report:precision_findings -->
 
@@ -582,8 +583,9 @@ dots pass the accuracy check.*
 | TensorRT INT8 matmuls, 32-bit map | 2845 | **6.02×** | 29 s | 0.03 | 521 | 1.5 % | 0.013 | FAIL |
 | INT8 weights + activations (sim.) | – (simulated) | – | – (simulated) | – | 406 | 1.9 % | 0.0077 | FAIL |
 | NVFP4, input + output layers 32-bit (sim.) | – (simulated) | – | – (simulated) | – | 988 | 26 % | 0.13 | FAIL |
+| TensorRT INT8 + SmoothQuant (alpha 0.8) | 3076 | **6.51×** | 29 s | 0.03 | 423 | 1.3 % | 0.018 | FAIL |
 
-All measured at the 80 W power limit, 80 forecasts at a time. *Steps per second*: model only. *All of 2020*: the whole job (1,780 ten-day forecasts, with copying and checking). The accuracy check allows at most 0.5 % change in error and 0.005 in ACC, for every field and every forecast length. *z500 difference*: from the precision study (119 start days). Evidence: [tf32](results/step5/2026-11-29_20-10-18_gate/gate.json) · [fp16](results/step5/2026-11-29_20-12-45_gate/gate.json) · [fp16_all](results/step5/2026-11-29_20-15-14_gate/gate.json) · [fp16_fp32map](results/step5/2026-11-29_20-17-23_gate/gate.json) · [trt_fp16](results/step5/2026-11-29_21-04-28_gate/gate.json) · [bf16](results/step5/2026-11-29_20-11-30_gate/gate.json) · [bf16_all](results/step5/2026-11-29_20-14-06_gate/gate.json) · [bf16_fp32map](results/step5/2026-11-29_20-16-16_gate/gate.json) · [trt_bf16](results/step5/2026-11-29_21-07-19_gate/gate.json) · [trt_int8](results/step5/2026-11-29_21-08-06_gate/gate.json) · [int8_sim](results/step5/2026-11-29_20-21-15_gate/gate.json) · [nvfp4_sim_keep_ends](results/step5/2026-11-29_20-28-38_gate/gate.json)
+All measured at the 80 W power limit, 80 forecasts at a time. *Steps per second*: model only. *All of 2020*: the whole job (1,780 ten-day forecasts, with copying and checking). The accuracy check allows at most 0.5 % change in error and 0.005 in ACC, for every field and every forecast length. *z500 difference*: from the precision study (119 start days). Evidence: [tf32](results/step5/2026-11-29_20-10-18_gate/gate.json) · [fp16](results/step5/2026-11-29_20-12-45_gate/gate.json) · [fp16_all](results/step5/2026-11-29_20-15-14_gate/gate.json) · [fp16_fp32map](results/step5/2026-11-29_20-17-23_gate/gate.json) · [trt_fp16](results/step5/2026-11-29_21-04-28_gate/gate.json) · [bf16](results/step5/2026-11-29_20-11-30_gate/gate.json) · [bf16_all](results/step5/2026-11-29_20-14-06_gate/gate.json) · [bf16_fp32map](results/step5/2026-11-29_20-16-16_gate/gate.json) · [trt_bf16](results/step5/2026-11-29_21-07-19_gate/gate.json) · [trt_int8](results/step5/2026-11-29_21-08-06_gate/gate.json) · [int8_sim](results/step5/2026-11-29_20-21-15_gate/gate.json) · [nvfp4_sim_keep_ends](results/step5/2026-11-29_20-28-38_gate/gate.json) · [trt_int8_sq0.8](results/step5/2026-11-29_22-24-35_gate/gate.json)
 <!-- /report:precision_table -->
 
 ![Which part needs 32-bit](docs/figures/precision_parts.png)
@@ -593,7 +595,65 @@ single part makes much difference.*
 
 ![8-bit and 4-bit](docs/figures/precision_lowbit.png)
 
-*8-bit and 4-bit formats, simulated. Red bars go past the accuracy limit.*
+*8-bit and 4-bit formats (TensorRT INT8 measured, the rest simulated). Red bars go past the
+accuracy limit.*
+
+### Can SmoothQuant rescue 8-bit?
+
+8-bit numbers share one scale per layer input. If a few input values are much bigger than
+the rest, the scale has to be large, and the small values lose most of their detail.
+SmoothQuant moves part of that size from the inputs into the weights, which round more
+easily. In exact math the result is the same; only what gets rounded changes. Its one
+setting (alpha) was chosen on 2018-2019, then checked once on 2020.
+
+<!-- report:smoothquant -->
+| Validation years 2018-2019 | z500 difference after 10 days | Largest increase in error |
+|---|---|---|
+| TensorRT FP16, 32-bit map | 43 | 0.09 % |
+| TensorRT INT8 matmuls, 32-bit map | 506 | 2.46 % |
+| TensorRT INT8 + SmoothQuant (alpha 0.5) | 445 | 1.52 % |
+| TensorRT INT8 + SmoothQuant (alpha 0.65) | 442 | 1.40 % |
+| **TensorRT INT8 + SmoothQuant (alpha 0.8)** | 422 | 1.44 % |
+
+The SmoothQuant setting (alpha) with the smallest difference on the validation years was chosen (**bold**) before looking at 2020. Evidence: [log](logs/step5/2026-11-29_22-16-15_smoothquant_alpha_val.log) · [manifest](results/step5/2026-11-29_22-16-15_smoothquant_alpha_val/manifest.json) · [summary.csv](results/step5/2026-11-29_22-16-15_smoothquant_alpha_val/summary.csv)
+
+**On 2020:** the largest change in error drops from 1.47 % (plain INT8) to 1.26 % with SmoothQuant; the limit is 0.5 %: **FAIL**. Evidence: [log](logs/step5/2026-11-29_22-24-35_gate.log) · [manifest](results/step5/2026-11-29_22-24-35_gate/manifest.json) · [gate.json](results/step5/2026-11-29_22-24-35_gate/gate.json)
+<!-- /report:smoothquant -->
+
+### Why 5.6× faster, and not more?
+
+We recorded every GPU task during one model step and sorted the time by kind of work.
+
+![Where the GPU time goes](docs/figures/precision_profile.png)
+
+*GPU time of one step (80 forecasts at once), split by kind of work. TensorRT runs far fewer,
+bigger tasks.*
+
+<!-- report:profile_findings -->
+1. **16-bit matrix math is about as much faster as the GPU's top speeds say.** Matrix math takes 64 ms per step in 32-bit and 22 ms in FP16 (2.9× faster; the measured top speeds differ by 3.1×).
+2. **Attention gains much more: 75 ms → 8 ms (10×).** In 32-bit, attention was 45 % of the step: PyTorch's fastest attention method only works in 16-bit.
+3. **TensorRT combines small steps.** 164 GPU tasks per step become 71. Layer norms, copies and other small steps drop from 20 ms to 10 ms, and matrix math from 22 to 15 ms.
+4. **What is left.** TensorRT FP16 reaches 17 TFLOPS, 65 % of the FP16 top speed measured in Step 0. The rest of the time goes to attention and the combined small steps (Step 6 measures why).
+5. **Why INT8 helps so little:** its matrix math is faster (15 → 9 ms), but matrix math is only part of the step; attention and the other steps do not get faster. So the whole step only goes from 30.5 to 28.2 ms.
+<!-- /report:profile_findings -->
+
+<details>
+<summary><b>Profile numbers (click to open)</b></summary>
+
+<!-- report:profile_table -->
+| Number format | ms per step | GPU tasks per step | Matrix math, ms | Attention, ms | Everything else, ms | TFLOPS reached | Share of the top speed |
+|---|---|---|---|---|---|---|---|
+| 32-bit (reference) | 168.4 | 173 | 64.4 | 74.8 | 26.9 | 3.1 | 36 % |
+| FP16, PyTorch autocast | 57.6 | 294 | 24.4 | 7.7 | 24.2 | 9.0 | 34 % |
+| FP16 network, 32-bit map | 49.7 | 164 | 21.9 | 7.8 | 19.8 | 10.4 | 40 % |
+| TensorRT FP16, 32-bit map | 30.5 | 71 | 15.1 | 5.2 | 10.1 | 16.9 | 65 % |
+| TensorRT INT8 matmuls, 32-bit map | 28.2 | 78 | 9.4 | 8.0 | 10.8 | 18.3 | – (no INT8 top speed) |
+| TensorRT INT8 + SmoothQuant (alpha 0.8) | 26.1 | 79 | 9.7 | 8.0 | 8.5 | 19.8 | – (no INT8 top speed) |
+
+One step, 80 forecasts at once, 80 W. *ms per step*: middle value of timed steps without the profiler. *Matrix math / attention / everything else*: GPU time from the profiler. *TFLOPS*: matrix and attention math, counted from the model's size, divided by the time per step. Evidence: [log](logs/step5/2026-11-29_22-44-19_profile_step.log) · [manifest](results/step5/2026-11-29_22-44-19_profile_step/manifest.json) · [profile.json](results/step5/2026-11-29_22-44-19_profile_step/profile.json)
+<!-- /report:profile_table -->
+
+</details>
 
 ---
 
@@ -619,6 +679,9 @@ rollout-engine precision                                                   # spe
 pip install -e ".[tensorrt]" && rollout-engine trt-build                    # TensorRT engines
 bash scripts/step5_precision_gates.sh                                      # full 2020 job + check, per format
 rollout-engine bench --config configs/bench/step5_02_prec_<format>.yaml --ladder
+rollout-engine trt-build --config configs/tensorrt/build_smoothquant.yaml        # SmoothQuant INT8
+rollout-engine precision --config configs/precision/smoothquant_val.yaml    # pick alpha on 2018-2019
+rollout-engine profile                                                     # where the GPU time goes
 rollout-engine report                                                      # rebuild this page
 ```
 
@@ -658,7 +721,7 @@ Model files are checked by their SHA-256 fingerprint. Exact package versions are
 | step5 | `2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w` | ok | [log](logs/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w.log) |
 | step5 | `2026-11-29_17-48-06_gate` | ok | [log](logs/step5/2026-11-29_17-48-06_gate.log) |
 | step5 | `2026-11-29_17-51-14_gate` | ok | [log](logs/step5/2026-11-29_17-51-14_gate.log) |
-| step5 | `2026-11-29_20-55-45_precision_study` | ok | [log](logs/step5/2026-11-29_20-55-45_precision_study.log) |
+| step5 | `2026-11-29_22-25-43_precision_study` | ok | [log](logs/step5/2026-11-29_22-25-43_precision_study.log) |
 | step5 | `2026-11-29_20-31-53_trt_build` | ok | [log](logs/step5/2026-11-29_20-31-53_trt_build.log) |
 | step5 | `2026-11-29_20-08-02_rollout_prec_tf32_ens5` | ok | [log](logs/step5/2026-11-29_20-08-02_rollout_prec_tf32_ens5.log) |
 | step5 | `2026-11-29_20-10-18_gate` | ok | [log](logs/step5/2026-11-29_20-10-18_gate.log) |
@@ -695,6 +758,12 @@ Model files are checked by their SHA-256 fingerprint. Exact package versions are
 | step5 | `2026-11-29_21-09-04_bench_prec_trt_bf16` | ok | [log](logs/step5/2026-11-29_21-09-04_bench_prec_trt_bf16.log) |
 | step5 | `2026-11-29_21-09-57_bench_prec_trt_int8` | ok | [log](logs/step5/2026-11-29_21-09-57_bench_prec_trt_int8.log) |
 | step5 | `2026-11-29_21-12-34_sweep_batch_trt_fp16` | ok | [log](logs/step5/2026-11-29_21-12-34_sweep_batch_trt_fp16.log) |
+| step5 | `2026-11-29_22-23-55_rollout_prec_trt_int8_sq0.8_ens5` | ok | [log](logs/step5/2026-11-29_22-23-55_rollout_prec_trt_int8_sq0.8_ens5.log) |
+| step5 | `2026-11-29_22-24-35_gate` | ok | [log](logs/step5/2026-11-29_22-24-35_gate.log) |
+| step5 | `2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8` | ok | [log](logs/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8.log) |
+| step5 | `2026-11-29_22-11-59_trt_build` | ok | [log](logs/step5/2026-11-29_22-11-59_trt_build.log) |
+| step5 | `2026-11-29_22-16-15_smoothquant_alpha_val` | ok | [log](logs/step5/2026-11-29_22-16-15_smoothquant_alpha_val.log) |
+| step5 | `2026-11-29_22-44-19_profile_step` | ok | [log](logs/step5/2026-11-29_22-44-19_profile_step.log) |
 <!-- /report:runs -->
 
 </details>

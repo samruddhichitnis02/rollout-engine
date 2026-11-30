@@ -57,6 +57,7 @@ class Numerics:
     quant: QuantSpec | None = None
     label: str = ""  # plain-language name for tables and charts
     engine: str = "pytorch"  # or "tensorrt": the network runs as a TensorRT engine
+    variant: str = ""  # tensorrt only: engine variant, e.g. "sq0.5" (SmoothQuant alpha 0.5)
 
     def __post_init__(self) -> None:
         if self.math not in MATH or self.engine not in ENGINES:
@@ -64,6 +65,8 @@ class Numerics:
         if self.engine == "tensorrt":
             if self.math not in ("fp16", "bf16", "int8") or self.style != "pure":
                 raise ValueError("tensorrt engines need style pure and math fp16/bf16/int8")
+            if self.variant and self.math != "int8":
+                raise ValueError("engine variants are INT8 only (e.g. SmoothQuant)")
             if self.map != "fp32" or self.quant or self.keep_fp32:
                 raise ValueError("tensorrt engines keep the map in fp32, no sim. formats")
             return
@@ -102,6 +105,7 @@ class Numerics:
             "quant": self.quant.to_dict() if self.quant else None,
             "simulated": self.simulated,
             "engine": self.engine,
+            "variant": self.variant,
         }
 
 
@@ -172,6 +176,7 @@ def parse_numerics(raw: str | dict[str, Any]) -> Numerics:
         keep_fp32=tuple(merged.get("keep_fp32", ())),
         quant=quant,
         engine=str(merged.get("engine", "pytorch")),
+        variant=str(merged.get("variant", "")),
     )
 
 
@@ -221,7 +226,8 @@ class Stepper:
             from rollout_engine.engine.tensorrt_backend import TrtRunner, plan_path
 
             self.model = model.to(device).eval()
-            self.trt = TrtRunner(plan_path(trt_cache_dir(), model, numerics.math), device)
+            fmt = numerics.math + (f"_{numerics.variant}" if numerics.variant else "")
+            self.trt = TrtRunner(plan_path(trt_cache_dir(), model, fmt), device)
             self._mode = "fp32"
             return
         net = model
