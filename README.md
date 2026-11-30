@@ -33,12 +33,6 @@ links to the log of the run that produced it. Nothing is typed in by hand.
 
 ## 1. The result in one minute
 
-<table>
-<tr>
-<td width="58%">
-
-### A correct, repeatable engine, with a measured starting point for the speed work
-
 <!-- report:headline -->
 |  | Number |
 |---|---|
@@ -51,9 +45,6 @@ links to the log of the run that produced it. Nothing is typed in by hand.
 | GPU memory used | **0.45 GB** of 6 GB |
 <!-- /report:headline -->
 
-</td>
-<td>
-
 **Three things to remember**
 
 <!-- report:takeaways -->
@@ -61,10 +52,6 @@ links to the log of the run that produced it. Nothing is typed in by hand.
 2. **The small model is useful for about 5 days** (z500 stays at ACC ≥ 0.6), against 1.5 days for a 'no change' forecast; after about 6 days, 'typical weather for the date' becomes the better guess.
 3. **The GPU mostly waits when forecasts run one at a time:** 53 % working at batch 1 vs 99.9 % at batch 80, and only 0.45 GB of 6 GB memory is used. That is where the speed-ups will come from.
 <!-- /report:takeaways -->
-
-</td>
-</tr>
-</table>
 
 <!-- report:gif -->
 ![Model forecast vs real weather, 10 days](docs/figures/rollout.gif)
@@ -414,27 +401,7 @@ so that its effect can be measured.
 
 ---
 
-## 8. Why this matters for LLM inference
-
-The rollout loop here and the decode loop of a language model are the same problem.
-
-| Here (weather) | LLM inference |
-|---|---|
-| `state = model(state)`, 40 times | one token per step, fed back as input |
-| start days × ensemble copies in a batch | requests × samples in a batch |
-| time for a forecast on its own | time per output token for a request |
-| model steps per second at large batch | tokens per second in batched serving |
-| GPU idle at small batch: many small kernels | launch-bound decode at small batch |
-| CUDA graphs for the loop | CUDA graphs for decode (vLLM, TensorRT-LLM) |
-| BF16/FP16 with a score check against FP32 | FP8/INT8 quantization with eval gates |
-| ONNX → TensorRT engine | TensorRT-LLM engines |
-| FLOPs per byte vs the measured GPU | memory-bound decode, compute-bound prefill |
-| sharded backtest with Ray | sharded offline batch inference and evals |
-| ViT over 512 map patches | transformer over text tokens |
-
----
-
-## 9. Limits
+## 8. Limits
 
 - All measurements come from a laptop GPU (RTX 3060 Laptop, 6 GB) that slows down when hot;
   the temperature is recorded with each run. Other GPUs are measured or estimated later.
@@ -447,7 +414,7 @@ The rollout loop here and the decode loop of a language model are the same probl
 
 ---
 
-## 10. How to reproduce
+## 9. How to reproduce
 
 ```bash
 bash scripts/setup_env.sh && source ~/venvs/rollout-engine/bin/activate   # WSL2 Ubuntu + NVIDIA GPU

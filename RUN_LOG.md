@@ -54,3 +54,4 @@ log file, even from a failed or wrong run.
 | 2026-11-29 16:48:04 | step3 | rollout_gif (`rollout-engine gif`) | [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) | GIF of one fp32 rollout from 2020-01-01T00 (41 frames, 4.2 MiB); RMSE at +240 h: z500 779.54, t2m 3.21 |
 | 2026-11-29 16:49:08 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-49-08_readme.log) | failed: ValueError: README has no block named 'glance' |
 | 2026-11-29 16:50:14 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-50-14_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
+| 2026-11-29 16:54:26 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-54-26_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
