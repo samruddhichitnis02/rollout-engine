@@ -1,0 +1,708 @@
+"""Build the README's figures and tables straight from saved result files.
+
+Nothing here measures anything. Every number shown in the README is read from a
+results file of a logged run (listed in configs/report.yaml), and every table links
+to the log and results that produced it. Re-running `rollout-engine report` rewrites
+only the blocks between <!-- report:NAME --> and <!-- /report:NAME --> markers.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import shutil
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import yaml
+from matplotlib.figure import Figure
+from matplotlib.patches import FancyBboxPatch
+
+from rollout_engine.runlog import Run, find_repo_root, start_run
+
+COLORS = {"model": "#257de0", "persistence": "#f47230", "climatology": "#00b894"}
+TEXT, TEXT_MUTED, GRID, TILE = "#1f1f1f", "#6b6b6b", "#e4e4e4", "#f4f6f8"
+CHANNEL_ORDER = ["z500", "t850", "t2m", "u10", "v10"]
+LEADS = {4: "1 day", 12: "3 days", 20: "5 days", 40: "10 days"}
+
+
+# --------------------------------------------------------------------------- loading
+
+
+@dataclass
+class Sources:
+    root: Path
+    readme: Path
+    figures_dir: Path
+    hardware: Path
+    ladder: Path
+    runs: dict[str, Path]
+
+    @classmethod
+    def load(cls, root: Path, config: Path) -> Sources:
+        raw = yaml.safe_load(config.read_text(encoding="utf-8"))
+        return cls(
+            root,
+            root / raw["readme"],
+            root / raw["figures_dir"],
+            root / raw["hardware"],
+            root / raw["ladder"],
+            {k: root / v for k, v in raw["runs"].items()},
+        )
+
+    def rel(self, path: Path) -> str:
+        return path.resolve().relative_to(self.root.resolve()).as_posix()
+
+    def json(self, run: str, name: str) -> Any:
+        return json.loads((self.runs[run] / name).read_text(encoding="utf-8"))
+
+    def csv(self, run: str, name: str) -> list[dict[str, str]]:
+        with (self.runs[run] / name).open(encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    def evidence(self, run: str, result_file: str | None = None) -> str:
+        """Markdown links to a run's log, manifest and (optionally) a result file."""
+        manifest = self.json(run, "manifest.json")
+        if manifest.get("status") != "ok":
+            raise ValueError(f"run {run} did not finish ok: {manifest.get('status')}")
+        links = [
+            f"[log]({manifest['log']})",
+            f"[manifest]({self.rel(self.runs[run])}/manifest.json)",
+        ]
+        if result_file:
+            links.append(f"[{result_file}]({self.rel(self.runs[run])}/{result_file})")
+        return " · ".join(links)
+
+
+def md_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    lines = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
+    lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def _block_replacer(body: str) -> Callable[[re.Match[str]], str]:
+    def replace(match: re.Match[str]) -> str:
+        return match.group(1) + body + "\n" + match.group(2)
+
+    return replace
+
+
+def update_blocks(text: str, blocks: dict[str, str]) -> str:
+    """Replace the body of every <!-- report:NAME --> ... <!-- /report:NAME --> block."""
+    for name, body in blocks.items():
+        pattern = re.compile(rf"(<!-- report:{name} -->\n).*?(<!-- /report:{name} -->)", re.S)
+        if not pattern.search(text):
+            raise ValueError(f"README has no block named {name!r}")
+        # Plain string replacement via a function, so backslashes in tables are not escapes.
+        text = pattern.sub(_block_replacer(body.strip()), text)
+    return text
+
+
+# --------------------------------------------------------------------------- figures
+
+
+def _style(ax: Any) -> None:
+    ax.grid(True, axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GRID)
+    ax.tick_params(colors=TEXT_MUTED, labelsize=8)
+
+
+def skill_chart(summary: pd.DataFrame, units: dict[str, str], title: str) -> Figure:
+    """Grouped bars: RMSE at 1/3/5/10 days for model, persistence, climatology; values printed."""
+    fig = Figure(figsize=(17, 4.4))
+    axes = fig.subplots(1, len(CHANNEL_ORDER))
+    width = 0.27
+    for ax, channel in zip(axes, CHANNEL_ORDER, strict=True):
+        top = 0.0
+        for j, (name, color) in enumerate(COLORS.items()):
+            values = [
+                float(
+                    summary[
+                        (summary["forecast"] == name)
+                        & (summary["channel"] == channel)
+                        & (summary["lead_step"] == lead)
+                    ]["rmse"].iloc[0]
+                )
+                for lead in LEADS
+            ]
+            xs = [i + (j - 1) * width for i in range(len(LEADS))]
+            bars = ax.bar(xs, values, width=width * 0.92, color=color, label=name)
+            ax.bar_label(
+                bars,
+                labels=[f"{v:.0f}" if v >= 100 else f"{v:.2f}" for v in values],
+                fontsize=6.5,
+                color=TEXT,
+                rotation=90,
+                padding=2,
+            )
+            top = max(top, *values)
+        ax.set_ylim(0, top * 1.32)
+        ax.set_xticks(range(len(LEADS)), list(LEADS.values()))
+        ax.set_title(
+            f"{channel} RMSE ({units.get(channel, '')})", fontsize=10, color=TEXT, loc="left"
+        )
+        _style(ax)
+    handles, labels = axes[0].get_legend_handles_labels()
+    labels = ["model (5-member ensemble mean)" if lab == "model" else lab for lab in labels]
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=9)
+    fig.suptitle(title, fontsize=11, color=TEXT, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    return fig
+
+
+def tiles_chart(tiles: list[tuple[str, str, str]], title: str) -> Figure:
+    """Stat tiles: (label, big value, small detail) each."""
+    cols = 3
+    rows = (len(tiles) + cols - 1) // cols
+    fig = Figure(figsize=(12, 2.2 * rows + 0.5))
+    axes = fig.subplots(rows, cols, squeeze=False)
+    for i, ax in enumerate(axes.flat):
+        ax.set_axis_off()
+        if i >= len(tiles):
+            continue
+        label, value, detail = tiles[i]
+        ax.add_patch(
+            FancyBboxPatch(
+                (0.02, 0.05),
+                0.96,
+                0.9,
+                boxstyle="round,pad=0.01,rounding_size=0.04",
+                facecolor=TILE,
+                edgecolor=GRID,
+                transform=ax.transAxes,
+            )
+        )
+        ax.text(0.07, 0.75, label, fontsize=10, color=TEXT_MUTED, transform=ax.transAxes)
+        ax.text(0.07, 0.38, value, fontsize=22, color=TEXT, weight="bold", transform=ax.transAxes)
+        ax.text(0.07, 0.15, detail, fontsize=8.5, color=TEXT_MUTED, transform=ax.transAxes)
+    fig.suptitle(title, fontsize=11, color=TEXT, x=0.01, ha="left")
+    fig.tight_layout()
+    return fig
+
+
+# --------------------------------------------------------------------------- sections
+
+
+def _peak(hw: dict[str, Any], key: str) -> dict[str, Any]:
+    peaks: dict[str, Any] = hw["peaks"]
+    found: dict[str, Any] = (
+        peaks["matmul_tflops"][key] if key in peaks["matmul_tflops"] else peaks[key]
+    )
+    return found
+
+
+def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]]:
+    """Return README blocks and figures to write (Figure objects or files to copy)."""
+    hw = json.loads(src.hardware.read_text(encoding="utf-8"))
+    gpu = hw["gpu_name"]
+    gpu_short = gpu.replace("NVIDIA GeForce ", "")
+    data_check = src.json("data_check", "data_check.json")
+    prep = src.json("data_prepare", "prepare_summary.json")
+    train = src.json("train", "training_summary.json")
+    history = src.csv("train", "history.csv")
+    val_scores = pd.DataFrame(src.csv("train", "val_scores.csv"))
+    ens = pd.read_csv(src.runs["reference_ens5"] / "summary.csv")
+    single = pd.read_csv(src.runs["reference_single"] / "summary.csv")
+    ens_info = src.json("reference_ens5", "rollout_info.json")
+    single_info = src.json("reference_single", "rollout_info.json")
+    det = src.json("determinism", "comparison.json")
+    rerun_info = src.json("reference_ens5_rerun", "rollout_info.json")
+    bench = src.json("baseline_bench", "bench.json")
+    gif_rmse = src.csv("gif", "frame_rmse.csv")
+    with src.ladder.open(encoding="utf-8") as f:
+        ladder = list(csv.DictReader(f))
+    meta = src.json("data_prepare", "cache_meta.json")
+    units = {c["short"]: c["units"] for c in meta["channels"]}
+
+    def rmse(table: pd.DataFrame, forecast: str, channel: str, lead: int) -> float:
+        row = table[
+            (table["forecast"] == forecast)
+            & (table["channel"] == channel)
+            & (table["lead_step"] == lead)
+        ]
+        return float(row["rmse"].iloc[0])
+
+    blocks: dict[str, str] = {}
+    measured = f"Measured ({gpu_short})"
+    tp, lat = bench["throughput"], bench["latency_batch1"]
+    total_steps = sum(s["shape"][0] for s in data_check["splits"].values())
+
+    # ---- at a glance
+    blocks["glance"] = md_table(
+        ["Result", "Value", "Type", "Evidence"],
+        [
+            [
+                "Dense matmul peak, FP32 / TF32 / FP16 / BF16",
+                " / ".join(f"{_peak(hw, k)['value']:.1f}" for k in ("fp32", "tf32", "fp16", "bf16"))
+                + " TFLOPS",
+                measured,
+                src.evidence("calibrate", "peaks.json"),
+            ],
+            [
+                "GPU memory bandwidth (device copy)",
+                f"{_peak(hw, 'd2d_copy_gbps')['value']:.0f} GB/s",
+                measured,
+                src.evidence("calibrate", "peaks.json"),
+            ],
+            [
+                "Case-study data (ERA5 64x32, 6-hourly)",
+                f"{total_steps:,} snapshots, {prep['cache_bytes'] / 2**30:.2f} GiB cache",
+                "Measured (local disk)",
+                src.evidence("data_check", "data_check.json"),
+            ],
+            [
+                "Model (ViT, Step 2)",
+                f"{train['parameters']:,} parameters, trained in "
+                f"{train['train_seconds'] / 60:.1f} min",
+                measured,
+                src.evidence("train", "training_summary.json"),
+            ],
+            [
+                "z500 RMSE at 5 days, test year 2020 (model / persistence / climatology)",
+                f"{rmse(ens, 'model', 'z500', 20):.0f} / {rmse(ens, 'persistence', 'z500', 20):.0f}"
+                f" / {rmse(ens, 'climatology', 'z500', 20):.0f} m²/s²",
+                measured,
+                src.evidence("reference_ens5", "summary.csv"),
+            ],
+            [
+                "Determinism (same config, run twice)",
+                f"{det['rows']:,} scores bitwise identical: {det['bitwise_identical']}",
+                measured,
+                src.evidence("determinism", "comparison.json"),
+            ],
+            [
+                "Baseline throughput (FP32, batch 80)",
+                f"{tp['model_steps_per_s']:.0f} model steps/s = {tp['rollouts_per_s']:.1f} "
+                "10-day rollouts/s",
+                measured,
+                src.evidence("baseline_bench", "bench.json"),
+            ],
+            [
+                "Baseline latency (FP32, batch 1, one 10-day rollout)",
+                f"{1000 * lat['rollout_batch_s_median']:.0f} ms",
+                measured,
+                src.evidence("baseline_bench", "bench.json"),
+            ],
+        ],
+    )
+
+    # ---- step 0
+    rows = []
+    for key in ("fp32", "tf32", "fp16", "bf16"):
+        p = _peak(hw, key)
+        rows.append(
+            [
+                key.upper(),
+                f"**{p['value']:.2f}**",
+                f"{p['range'][0]:.2f}–{p['range'][1]:.2f}",
+                p["at_size"],
+                f"{hw['relative_error_vs_fp64'][key]:.1e}",
+            ]
+        )
+    bw_rows = []
+    for key, name in (
+        ("d2d_copy_gbps", "GPU memory copy (read + write)"),
+        ("h2d_pinned_gbps", "Host → GPU, pinned (PCIe)"),
+        ("d2h_pinned_gbps", "GPU → host, pinned (PCIe)"),
+    ):
+        p = _peak(hw, key)
+        bw_rows.append(
+            [
+                name,
+                f"**{p['value']:.1f}**",
+                f"{p['range'][0]:.1f}–{p['range'][1]:.1f}",
+                p["at_size"],
+            ]
+        )
+    copy_bw = _peak(hw, "d2d_copy_gbps")["value"]
+    ridge = [
+        [k.upper(), f"{_peak(hw, k)['value'] * 1e12 / (copy_bw * 1e9):.0f}"]
+        for k in ("fp32", "tf32", "fp16", "bf16")
+    ]
+    blocks["calibration"] = "\n\n".join(
+        [
+            f"**Dense matmul** (square N×N, FLOPs = 2N³; peak = best median over N = 1024…8192). "
+            f"{measured}.",
+            md_table(
+                ["Precision", "Peak TFLOPS", "Range over trials", "At size", "Rel. error vs FP64"],
+                rows,
+            ),
+            "**Memory and transfer bandwidth.**",
+            md_table(["Transfer", "GB/s", "Range over trials", "At size"], bw_rows),
+            "**Roofline ridge point** = peak FLOP/s ÷ copy bandwidth: a kernel must do at least "
+            "this many FLOPs per byte of memory traffic to be compute-bound. *Derived from the two "
+            "measured numbers above.*",
+            md_table(["Precision", "FLOPs per byte"], ridge),
+            f"Evidence: {src.evidence('calibrate', 'measurements.csv')} · "
+            f"[canonical peaks file]({src.rel(src.hardware)})",
+        ]
+    )
+
+    # ---- step 1
+    split_rows = [
+        [
+            name.capitalize(),
+            f"{s['years'][0]}–{s['years'][1]}",
+            f"{s['shape'][0]:,}",
+            "×".join(str(x) for x in s["shape"]),
+            s["first_time"][:13],
+            s["last_time"][:13],
+        ]
+        for name, s in data_check["splits"].items()
+    ]
+    channel_rows = [
+        [c["short"], c["variable"] + (f" @ {c['level']} hPa" if c.get("level") else ""), c["units"]]
+        for c in meta["channels"]
+    ]
+    blocks["data"] = "\n\n".join(
+        [
+            md_table(
+                ["Split", "Years", "Snapshots", "Tensor (T×C×H×W)", "First", "Last"], split_rows
+            ),
+            md_table(["Channel", "ERA5 variable", "Units"], channel_rows),
+            md_table(
+                ["Cache size", "Download + cache time", "Static inputs"],
+                [
+                    [
+                        f"{prep['cache_bytes'] / 2**30:.2f} GiB",
+                        f"{prep['download_seconds']:.0f} s",
+                        ", ".join(s["short"] for s in meta["static"]),
+                    ]
+                ],
+            ),
+            f"Evidence: {src.evidence('data_prepare', 'prepare_summary.json')} (download) · "
+            f"{src.evidence('data_check', 'data_check.json')} (loader check)",
+        ]
+    )
+
+    # ---- step 2
+    blocks["training"] = "\n\n".join(
+        [
+            md_table(
+                [
+                    "Parameters",
+                    "Steps",
+                    "Epochs",
+                    "Training time",
+                    "Peak GPU memory",
+                    "Best val loss",
+                    "Checkpoint sha256",
+                ],
+                [
+                    [
+                        f"{train['parameters']:,}",
+                        f"{train['steps']:,}",
+                        train["epochs_run"],
+                        f"{train['train_seconds'] / 60:.1f} min",
+                        f"{train['peak_gpu_memory_gib']:.2f} GiB",
+                        f"{train['best_val_loss']:.5f}",
+                        f"`{train['checkpoint_sha256'][:16]}…`",
+                    ]
+                ],
+            ),
+            md_table(
+                ["Epoch", "Train loss", "Val loss", "Seconds"],
+                [
+                    [
+                        h["epoch"],
+                        f"{float(h['train_loss']):.5f}",
+                        f"{float(h['val_loss']):.5f}",
+                        h["seconds"],
+                    ]
+                    for h in history
+                ],
+            ),
+            f"Evidence: {src.evidence('train', 'history.csv')}",
+        ]
+    )
+    val_rows = []
+    for lead in sorted({int(x) for x in val_scores["lead_hours"]}):
+        for channel in CHANNEL_ORDER:
+            pick = val_scores[
+                (val_scores["lead_hours"].astype(int) == lead) & (val_scores["channel"] == channel)
+            ]
+            vals = {r["forecast"]: float(r["rmse"]) for _, r in pick.iterrows()}
+            best = min(vals, key=lambda k: vals[k])
+            val_rows.append(
+                [f"{lead} h", channel]
+                + [
+                    (f"**{vals[f]:.2f}**" if f == best else f"{vals[f]:.2f}")
+                    for f in ("model", "persistence", "climatology")
+                ]
+                + [units[channel]]
+            )
+    blocks["val_scores"] = "\n\n".join(
+        [
+            md_table(["Lead", "Channel", "Model", "Persistence", "Climatology", "Units"], val_rows),
+            f"Lowest RMSE in **bold**. Evidence: {src.evidence('train', 'val_scores.csv')}",
+        ]
+    )
+
+    # ---- step 3
+    ref_rows = []
+    for lead, label in LEADS.items():
+        for channel in CHANNEL_ORDER:
+            vals = {
+                "ens": rmse(ens, "model", channel, lead),
+                "single": rmse(single, "model", channel, lead),
+                "pers": rmse(ens, "persistence", channel, lead),
+                "clim": rmse(ens, "climatology", channel, lead),
+            }
+            best = min(vals, key=lambda k: vals[k])
+            row_e = ens[
+                (ens["forecast"] == "model")
+                & (ens["channel"] == channel)
+                & (ens["lead_step"] == lead)
+            ].iloc[0]
+            ref_rows.append(
+                [label, channel]
+                + [
+                    (f"**{vals[k]:.2f}**" if k == best else f"{vals[k]:.2f}")
+                    for k in ("ens", "single", "pers", "clim")
+                ]
+                + [f"{row_e['acc']:.3f}", f"{row_e['spread_skill']:.2f}"]
+            )
+    blocks["reference_scores"] = "\n\n".join(
+        [
+            f"Test year 2020: {ens_info['starts']} daily start times, 40 steps (10 days), FP32. "
+            f"Ensemble: {ens_info['members']} members. Units as in the data table. Lowest RMSE in "
+            "**bold**.",
+            md_table(
+                [
+                    "Lead",
+                    "Channel",
+                    "Ensemble mean",
+                    "Single forecast",
+                    "Persistence",
+                    "Climatology",
+                    "ACC (ens. mean)",
+                    "Spread / skill",
+                ],
+                ref_rows,
+            ),
+            f"Evidence: {src.evidence('reference_ens5', 'summary.csv')} (ensemble) · "
+            f"{src.evidence('reference_single', 'summary.csv')} (single)",
+        ]
+    )
+    blocks["determinism"] = "\n\n".join(
+        [
+            md_table(
+                ["Run", "Rollouts", "Model steps", "Wall time (scored job)", "Precision"],
+                [
+                    [
+                        "Reference, 5 members",
+                        f"{ens_info['rollouts']:,}",
+                        f"{ens_info['model_steps']:,}",
+                        f"{ens_info['seconds']:.1f} s",
+                        ens_info["precision"],
+                    ],
+                    [
+                        "Reference, rerun",
+                        f"{rerun_info['rollouts']:,}",
+                        f"{rerun_info['model_steps']:,}",
+                        f"{rerun_info['seconds']:.1f} s",
+                        rerun_info["precision"],
+                    ],
+                    [
+                        "Reference, single forecast",
+                        f"{single_info['rollouts']:,}",
+                        f"{single_info['model_steps']:,}",
+                        f"{single_info['seconds']:.1f} s",
+                        single_info["precision"],
+                    ],
+                ],
+            ),
+            md_table(
+                ["Scores compared", "Bitwise identical", "Max relative MSE diff", "Max ACC diff"],
+                [
+                    [
+                        f"{det['rows']:,}",
+                        str(det["bitwise_identical"]),
+                        f"{det['max_relative_mse_diff']:g}",
+                        f"{det['max_abs_acc_diff']:g}",
+                    ]
+                ],
+            ),
+            f"Evidence: {src.evidence('determinism', 'comparison.json')}",
+        ]
+    )
+    first, last = gif_rmse[0], gif_rmse[-1]
+    blocks["gif"] = (
+        f"![One 10-day rollout: truth, forecast, error]({src.rel(src.figures_dir)}/rollout.gif)\n\n"
+        f"*One deterministic FP32 rollout from the first test start time "
+        f"({first['valid_time'][:13]} UTC), not hand-picked. Latitude-weighted RMSE at "
+        f"+{last['lead_hours']} h: z500 {float(last['rmse_z500']):.0f} m²/s², t2m "
+        f"{float(last['rmse_t2m']):.2f} K.* {src.evidence('gif', 'frame_rmse.csv')}"
+    )
+
+    # ---- step 4
+    blocks["ladder"] = "\n\n".join(
+        [
+            md_table(
+                [
+                    "Row",
+                    "Change",
+                    "Model steps/s (range)",
+                    "Rollouts/s",
+                    "Batch-1 latency, ms (range)",
+                    "Scored job rollouts/s",
+                    "Peak mem GiB",
+                    "GPU util %",
+                    "Accuracy",
+                    "Evidence",
+                ],
+                [
+                    [
+                        r["row"],
+                        r["label"],
+                        f"{r['model_steps_per_s']} ({r['model_steps_per_s_range']})",
+                        r["rollouts_per_s"],
+                        f"{r['latency_b1_ms']} ({r['latency_b1_ms_range']})",
+                        r["scored_rollouts_per_s"],
+                        r["peak_mem_gib"],
+                        r["gpu_util_pct"],
+                        r["accuracy_vs_reference"],
+                        f"[log]({r['log']})",
+                    ]
+                    for r in ladder
+                ],
+            ),
+            f"{measured}; batch = rollouts per batch; one rollout = 40 steps (10 days). "
+            f"Evidence: {src.evidence('baseline_bench', 'bench.json')} · "
+            f"[ladder table]({src.rel(src.ladder)})",
+        ]
+    )
+    blocks["perf_detail"] = md_table(
+        [
+            "Measurement",
+            "Batch",
+            "Median",
+            "Range (fastest–slowest)",
+            "GPU util (mean)",
+            "Peak memory",
+        ],
+        [
+            [
+                "Throughput: one batch of rollouts",
+                tp["batch"],
+                f"{tp['rollout_batch_s_median']:.3f} s per batch",
+                f"{tp['rollout_batch_s_min']:.3f}–{tp['rollout_batch_s_max']:.3f} s",
+                f"{tp['gpu_util_mean_pct']} %",
+                f"{tp['peak_mem_gib']:.2f} GiB",
+            ],
+            [
+                "Latency: one rollout",
+                lat["batch"],
+                f"{1000 * lat['rollout_batch_s_median']:.1f} ms ({lat['ms_per_step']:.2f} ms/step)",
+                f"{1000 * lat['rollout_batch_s_min']:.1f}–"
+                f"{1000 * lat['rollout_batch_s_max']:.1f} ms",
+                f"{lat['gpu_util_mean_pct']} %",
+                f"{lat['peak_mem_gib']:.2f} GiB",
+            ],
+            [
+                "Scored job (copy + rollout + scoring)",
+                f"{bench['scored_job']['rollouts']} total",
+                f"{bench['scored_job']['rollouts_per_s']:.2f} rollouts/s",
+                f"{bench['scored_job']['seconds_min']:.2f}–"
+                f"{bench['scored_job']['seconds_max']:.2f} s",
+                "–",
+                "–",
+            ],
+        ],
+    )
+    blocks["runs"] = md_table(
+        ["Step", "Run", "Status", "Log"],
+        [
+            [
+                src.json(k, "manifest.json")["step"],
+                f"`{src.runs[k].name}`",
+                src.json(k, "manifest.json")["status"],
+                f"[log]({src.json(k, 'manifest.json')['log']})",
+            ]
+            for k in src.runs
+        ],
+    )
+
+    # ---- figures
+    tiles = [
+        (
+            "Throughput (FP32, batch 80)",
+            f"{tp['model_steps_per_s']:.0f} steps/s",
+            f"range {tp['model_steps_per_s_min']:.0f}–{tp['model_steps_per_s_max']:.0f}",
+        ),
+        ("10-day rollouts per second", f"{tp['rollouts_per_s']:.1f}", "batch 80, FP32 eager"),
+        (
+            "Latency, one 10-day rollout",
+            f"{1000 * lat['rollout_batch_s_median']:.0f} ms",
+            f"batch 1, range {1000 * lat['rollout_batch_s_min']:.0f}–"
+            f"{1000 * lat['rollout_batch_s_max']:.0f} ms",
+        ),
+        (
+            "Scored job (with scoring)",
+            f"{bench['scored_job']['rollouts_per_s']:.1f} rollouts/s",
+            "copy + rollout + per-step scores",
+        ),
+        ("Peak GPU memory", f"{tp['peak_mem_gib']:.2f} GiB", "batch 80, of 6 GiB"),
+        (
+            "GPU utilization",
+            f"{tp['gpu_util_mean_pct']:.1f}% / {lat['gpu_util_mean_pct']:.1f}%",
+            "batch 80 / batch 1 (NVML, kernel-busy time)",
+        ),
+    ]
+    figures: list[tuple[str, Figure | Path]] = [
+        ("baseline_perf", tiles_chart(tiles, f"Step 4 baseline, measured on {gpu}")),
+        (
+            "skill_2020",
+            skill_chart(ens, units, "Test year 2020: RMSE by lead time (lower is better)"),
+        ),
+        ("rollout.gif", src.runs["gif"] / "rollout.gif"),
+        ("calibration.png", src.runs["calibrate"] / "calibration.png"),
+        ("data_first_test_step.png", src.runs["data_check"] / "first_test_step.png"),
+        ("training_curve.png", src.runs["train"] / "training_curve.png"),
+        ("val_rmse_vs_lead.png", src.runs["train"] / "val_rmse_vs_lead.png"),
+        ("reference_scores_vs_lead.png", src.runs["reference_ens5"] / "scores_vs_lead.png"),
+    ]
+    return blocks, figures
+
+
+def write_report(src: Sources, run: Run) -> list[str]:
+    blocks, figures = build(src)
+    written = []
+    for name, item in figures:
+        if isinstance(item, Path):
+            target = src.figures_dir / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(item, target)
+            run.outputs.append(run.rel(target))
+        else:
+            target = run.save_figure(name, item, directory=src.figures_dir)
+        written.append(src.rel(target))
+    src.readme.write_text(
+        update_blocks(src.readme.read_text(encoding="utf-8"), blocks), encoding="utf-8"
+    )
+    run.save_json("blocks", blocks)
+    return written
+
+
+def cmd_report(config_path: Path) -> int:
+    root = find_repo_root()
+    path = config_path if config_path.is_file() else root / config_path
+    src = Sources.load(root, path)
+    with start_run("report", "readme", config={"config_file": str(path)}) as run:
+        written = write_report(src, run)
+        for name in written:
+            print(f"figure: {name}")
+        run.summary = (
+            f"rebuilt README tables and {len(written)} figures from {len(src.runs)} saved runs "
+            "(no new measurements)"
+        )
+        print(run.summary)
+    return 0

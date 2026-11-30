@@ -15,9 +15,11 @@ from rollout_engine.bench.plots import plot_calibration
 from rollout_engine.data.commands import DEFAULT_DATA_CONFIG, cmd_data_check, cmd_data_prepare
 from rollout_engine.engine.commands import cmd_compare, cmd_rollout
 from rollout_engine.hardware import collect_hardware_report, format_report, gpu_state, slugify
+from rollout_engine.report import cmd_report
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
 from rollout_engine.train_command import DEFAULT_TRAIN_CONFIG, cmd_train
+from rollout_engine.viz_command import cmd_gif
 
 
 def cmd_hardware() -> int:
@@ -156,6 +158,17 @@ def build_parser() -> argparse.ArgumentParser:
     be.add_argument(
         "--ladder", action="store_true", help="also add a row to results/perf/ladder.csv"
     )
+
+    gif = sub.add_parser("gif", help="animated truth/forecast/error GIF of one rollout")
+    gif.add_argument(
+        "--config", type=Path, default=Path("configs/rollout/reference_fp32_single.yaml")
+    )
+    gif.add_argument("--start", default="2020-01-01T00")
+    gif.add_argument("--channels", nargs="+", default=["z500", "t2m"])
+    gif.add_argument("--device", default="cuda")
+
+    rep = sub.add_parser("report", help="rebuild README tables + figures from saved results")
+    rep.add_argument("--config", type=Path, default=Path("configs/report.yaml"))
     return parser
 
 
@@ -178,6 +191,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_compare(args.run_a, args.run_b)
         if args.command == "bench":
             return cmd_bench(args.config, args.device, args.ladder)
+        if args.command == "gif":
+            return cmd_gif(args.config, args.start, args.channels, args.device)
+        if args.command == "report":
+            return cmd_report(args.config)
     except Exception as exc:
         if getattr(exc, "_rollout_engine_logged", False):
             return 1  # traceback is already in the console and the log file
