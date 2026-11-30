@@ -1,0 +1,49 @@
+# Step 5, speed-up 2: precision study. Every format runs side by side with FP32 from the
+# same start maps; the drift from FP32 is measured at every step (6 h ... 10 days).
+step: 5
+name: precision_study
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+starts:
+  split: test
+  first: "2020-01-01T00"
+  stride_hours: 72        # every 3rd day of 2020: covers all seasons
+steps: 40
+batch: 60
+
+modes:
+  # 1. 16-bit options
+  - fp32                  # sanity check: drift must be exactly 0
+  - tf32
+  - bf16                  # PyTorch autocast (map, norms, softmax, residual adds in FP32)
+  - fp16
+  - bf16_all              # everything in BF16, the map too
+  - fp16_all
+  - bf16_fp32map          # BF16 network, map kept in FP32 (our fix)
+  - fp16_fp32map
+  - trt_fp16              # TensorRT engines (build first: rollout-engine trt-build)
+  - trt_bf16
+  - trt_int8
+  # 3. which parts are sensitive: BF16 network + FP32 map, one group kept in FP32
+  - {base: bf16_fp32map, name: bf16_fp32map_keep_embed, label: "+ input layer in 32-bit", keep_fp32: [embed]}
+  - {base: bf16_fp32map, name: bf16_fp32map_keep_attn, label: "+ attention in 32-bit", keep_fp32: [attn]}
+  - {base: bf16_fp32map, name: bf16_fp32map_keep_mlp, label: "+ MLP in 32-bit", keep_fp32: [mlp]}
+  - {base: bf16_fp32map, name: bf16_fp32map_keep_norm, label: "+ layer norms in 32-bit", keep_fp32: [norm]}
+  - {base: bf16_fp32map, name: bf16_fp32map_keep_head, label: "+ output layer in 32-bit", keep_fp32: [head]}
+  # 4-5. simulated 8-bit and 4-bit (accuracy only)
+  - int8_sim
+  - mxfp4_w_sim
+  - mxfp4_sim
+  - nvfp4_w_sim
+  - nvfp4_sim
+  - nvfp4_all_sim
+  - {base: nvfp4_sim, name: nvfp4_sim_keep_ends, label: "NVFP4, input + output layers 32-bit (sim.)", quant: {fmt: nvfp4, activations: true, skip: [embed, head]}}
+  - {base: mxfp4_sim, name: mxfp4_sim_keep_ends, label: "MXFP4, input + output layers 32-bit (sim.)", quant: {fmt: mxfp4, activations: true, skip: [embed, head]}}
+
+groups:
+  "16-bit: does keeping the map in 32-bit help?": [tf32, bf16, fp16, bf16_all, fp16_all, bf16_fp32map, fp16_fp32map]
+  "TensorRT engines": [trt_fp16, trt_bf16, trt_int8, fp16_fp32map]
+  "BF16 network + 32-bit map: which part needs 32-bit?": [bf16_fp32map, bf16_fp32map_keep_embed, bf16_fp32map_keep_attn, bf16_fp32map_keep_mlp, bf16_fp32map_keep_norm, bf16_fp32map_keep_head, bf16]
+  "8-bit and 4-bit, simulated": [int8_sim, mxfp4_w_sim, nvfp4_w_sim, mxfp4_sim, nvfp4_sim, mxfp4_sim_keep_ends, nvfp4_sim_keep_ends, nvfp4_all_sim]

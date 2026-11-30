@@ -1,0 +1,40 @@
+[run] 2026-11-29_21-07-19_gate  step=step5  started=2026-11-29T21:07:19-08:00
+[run] log:     logs/step5/2026-11-29_21-07-19_gate.log
+[run] results: results/step5/2026-11-29_21-07-19_gate/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+{
+  "passed": false,
+  "limits": {
+    "max_rel_rmse": 0.005,
+    "max_abs_acc": 0.005
+  },
+  "headline": {
+    "max_rel_rmse_diff": 0.003821946980117557,
+    "worst_rmse_at": {
+      "channel": "z500",
+      "lead_hours": 192
+    },
+    "max_abs_acc_diff": 0.011099093328452464,
+    "worst_acc_at": {
+      "channel": "t2m",
+      "lead_hours": 240
+    },
+    "z500_day5_rmse": {
+      "reference": 707.5265535648099,
+      "candidate": 706.1921966625706
+    }
+  },
+  "rows": {
+    "same_rows": true,
+    "rows": 213600,
+    "bitwise_identical": false,
+    "max_relative_mse_diff": 0.13418884545529206,
+    "max_abs_acc_diff": 0.08861909806728363
+  },
+  "text": "FAIL: not bitwise identical; max RMSE change 0.382 %, max ACC change 0.011",
+  "candidate": "results/step5/2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5",
+  "reference": "results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5"
+}
+
+2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5 vs reference: FAIL: not bitwise identical; max RMSE change 0.382 %, max ACC change 0.011
+[run] ok after 2.37 s

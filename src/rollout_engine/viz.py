@@ -15,7 +15,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from PIL import Image
 
-from rollout_engine.engine.precision import precision_mode
+from rollout_engine.engine.numerics import Stepper, parse_numerics
 from rollout_engine.engine.rollout import RolloutData
 from rollout_engine.models import StepModel
 from rollout_engine.scoring import weighted_mse
@@ -48,16 +48,16 @@ def rollout_frames(
     std = data.std.view(-1, 1, 1)
     w_lat = data.w_lat.to(device)
     model = model.to(device).eval()
-    state = data.series[start : start + 1].to(device)
+    stepper = Stepper(model, parse_numerics(precision), device)
+    state = stepper.prepare(data.series[start : start + 1].to(device))
     forecasts, truths, errors = [], [], []
     for lead in range(steps + 1):
         if lead > 0:
-            with precision_mode(precision, device):
-                state = model(state).float()
+            state = stepper.step(state)
         truth = data.series[start + lead : start + lead + 1].to(device)
-        mse = weighted_mse(state, truth, w_lat)[0].cpu() * data.std**2
+        mse = weighted_mse(state.float(), truth, w_lat)[0].cpu() * data.std**2
         errors.append(mse.sqrt()[picks].numpy())
-        forecasts.append((state[0].cpu() * std + mean.view(-1, 1, 1))[picks].numpy())
+        forecasts.append((state[0].float().cpu() * std + mean.view(-1, 1, 1))[picks].numpy())
         truths.append((truth[0].cpu() * std + mean.view(-1, 1, 1))[picks].numpy())
     return RolloutFrames(
         data.times[start : start + steps + 1],

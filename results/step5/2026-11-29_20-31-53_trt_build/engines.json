@@ -1,0 +1,60 @@
+{
+  "engines": [
+    {
+      "format": "fp16",
+      "export_s": 7.4,
+      "plan": "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/checkpoints/tensorrt/a4e06f1eac0198bd_fp16_trt11.5.0.63.plan",
+      "bytes": 11481972,
+      "layers": 1312,
+      "build_s": 30.0,
+      "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7"
+    },
+    {
+      "format": "bf16",
+      "export_s": 4.1,
+      "plan": "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/checkpoints/tensorrt/a4e06f1eac0198bd_bf16_trt11.5.0.63.plan",
+      "bytes": 11346588,
+      "layers": 1312,
+      "build_s": 25.7,
+      "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7"
+    },
+    {
+      "format": "int8",
+      "export_s": 4.4,
+      "quantized_matmuls": 25,
+      "calibration_samples": 365,
+      "activation_amax": {
+        "blocks.0.attn.qkv": 4.433008193969727,
+        "blocks.0.attn.proj": 0.5788400173187256,
+        "blocks.0.mlp.0": 4.739548683166504,
+        "blocks.0.mlp.2": 2.691978693008423,
+        "blocks.1.attn.qkv": 6.217038154602051,
+        "blocks.1.attn.proj": 0.7745060920715332,
+        "blocks.1.mlp.0": 6.606874942779541,
+        "blocks.1.mlp.2": 2.9287827014923096,
+        "blocks.2.attn.qkv": 6.732142925262451,
+        "blocks.2.attn.proj": 1.6541142463684082,
+        "blocks.2.mlp.0": 8.567239761352539,
+        "blocks.2.mlp.2": 3.3653814792633057,
+        "blocks.3.attn.qkv": 7.141557216644287,
+        "blocks.3.attn.proj": 4.388055324554443,
+        "blocks.3.mlp.0": 7.228740692138672,
+        "blocks.3.mlp.2": 3.2939493656158447,
+        "blocks.4.attn.qkv": 7.347540855407715,
+        "blocks.4.attn.proj": 5.507231712341309,
+        "blocks.4.mlp.0": 7.281092643737793,
+        "blocks.4.mlp.2": 3.368705987930298,
+        "blocks.5.attn.qkv": 7.073248863220215,
+        "blocks.5.attn.proj": 3.1475460529327393,
+        "blocks.5.mlp.0": 7.274138927459717,
+        "blocks.5.mlp.2": 4.6460280418396,
+        "head": 7.208474636077881
+      },
+      "plan": "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/checkpoints/tensorrt/a4e06f1eac0198bd_int8_trt11.5.0.63.plan",
+      "bytes": 7117108,
+      "layers": 1487,
+      "build_s": 52.1,
+      "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Step 5, speed-up 2 (number formats): the Step 3 reference job with ONLY the precision changed.
+step: 5
+name: prec_trt_fp16_ens5
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+starts:
+  split: test             # 2020, never used in training or model selection
+  first: "2020-01-01T00"
+  last: null              # latest start whose 10-day forecast still ends inside 2020
+  stride_hours: 24        # one start per day, 00 UTC
+
+steps: 40                 # 40 x 6 h = 10 days
+ensemble:
+  size: 5
+  perturbation_scale: 0.02  # noise std, in normalized units (2% of each field's std)
+  seed: 0
+
+starts_per_batch: 16      # 16 starts x 5 members = 80 rollouts per batch
+precision: trt_fp16          # see src/rollout_engine/engine/numerics.py (build first: rollout-engine trt-build)
+deterministic: true
+baselines: true           # also score persistence and climatology

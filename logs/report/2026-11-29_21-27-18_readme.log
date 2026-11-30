@@ -1,0 +1,25 @@
+[run] 2026-11-29_21-27-18_readme  step=report  started=2026-11-29T21:27:18-08:00
+[run] log:     logs/report/2026-11-29_21-27-18_readme.log
+[run] results: results/report/2026-11-29_21-27-18_readme/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+figure: docs/figures/data_timeline.png
+figure: docs/figures/pipeline_times.png
+figure: docs/figures/improvement_2020.png
+figure: docs/figures/horizon_2020.png
+figure: docs/figures/baseline_perf.png
+figure: docs/figures/skill_2020.png
+figure: docs/figures/rollout.gif
+figure: docs/figures/calibration.png
+figure: docs/figures/data_first_test_step.png
+figure: docs/figures/training_curve.png
+figure: docs/figures/val_rmse_vs_lead.png
+figure: docs/figures/reference_scores_vs_lead.png
+figure: docs/figures/batch_sweep.png
+figure: docs/figures/power_limit.png
+figure: docs/figures/batch_sweep.gif
+figure: docs/figures/precision_tradeoff.png
+figure: docs/figures/precision_growth.png
+figure: docs/figures/precision_parts.png
+figure: docs/figures/precision_lowbit.png
+rebuilt README tables and 19 figures from 54 saved runs (no new measurements)
+[run] ok after 12.30 s

@@ -1,0 +1,33 @@
+{
+  "passed": false,
+  "limits": {
+    "max_rel_rmse": 0.005,
+    "max_abs_acc": 0.005
+  },
+  "headline": {
+    "max_rel_rmse_diff": 0.0031085309475135294,
+    "worst_rmse_at": {
+      "channel": "z500",
+      "lead_hours": 216
+    },
+    "max_abs_acc_diff": 0.006901453722993001,
+    "worst_acc_at": {
+      "channel": "t2m",
+      "lead_hours": 240
+    },
+    "z500_day5_rmse": {
+      "reference": 707.5265535648099,
+      "candidate": 706.269092786568
+    }
+  },
+  "rows": {
+    "same_rows": true,
+    "rows": 213600,
+    "bitwise_identical": false,
+    "max_relative_mse_diff": 0.07999533863666845,
+    "max_abs_acc_diff": 0.06582814455032349
+  },
+  "text": "FAIL: not bitwise identical; max RMSE change 0.311 %, max ACC change 0.0069",
+  "candidate": "results/step5/2026-11-29_20-10-28_rollout_prec_bf16_ens5",
+  "reference": "results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5"
+}

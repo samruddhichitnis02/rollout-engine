@@ -27,7 +27,7 @@ import yaml
 from rollout_engine.bench.gpu_monitor import UtilizationSampler
 from rollout_engine.bench.timing import synchronize, time_fn
 from rollout_engine.engine.config import RolloutConfig
-from rollout_engine.engine.precision import PRECISIONS, precision_mode
+from rollout_engine.engine.numerics import PRESETS, Numerics, Stepper, parse_numerics
 from rollout_engine.engine.rollout import RolloutData, RolloutEngine, select_starts
 from rollout_engine.models import StepModel
 
@@ -80,6 +80,7 @@ class BenchConfig:
     why: str
     log_step: int = 4  # logs/stepN/ folder (Step 5 rungs use 5)
     accuracy_gate: Path | None = None  # gate run folder; its verdict fills the ladder column
+    numerics: Numerics = PRESETS["fp32"]  # full precision setting; `precision` is its name
 
     def accuracy_text(self, root: Path) -> str:
         """The ladder's accuracy column: the gate run's verdict if given, else `accuracy`."""
@@ -96,11 +97,13 @@ class BenchConfig:
         out["checkpoint"] = str(self.checkpoint)
         out["data_config"] = str(self.data_config)
         out["accuracy_gate"] = str(self.accuracy_gate) if self.accuracy_gate else None
+        out["numerics"] = self.numerics.to_dict()
         return out
 
 
 def parse_bench_config(raw: dict[str, Any]) -> BenchConfig:
     scored = raw["scored"]
+    numerics = parse_numerics(raw["precision"])
     cfg = BenchConfig(
         name=str(raw["name"]),
         label=str(raw["label"]),
@@ -108,7 +111,7 @@ def parse_bench_config(raw: dict[str, Any]) -> BenchConfig:
         checkpoint=Path(raw["checkpoint"]),
         checkpoint_sha256=raw.get("checkpoint_sha256"),
         data_config=Path(raw["data_config"]),
-        precision=str(raw["precision"]),
+        precision=numerics.name,
         deterministic=bool(raw.get("deterministic", False)),
         steps=int(raw["steps"]),
         batch_size=int(raw["batch_size"]),
@@ -124,9 +127,8 @@ def parse_bench_config(raw: dict[str, Any]) -> BenchConfig:
         why=str(raw.get("why", "")),
         log_step=int(raw.get("step", 4)),
         accuracy_gate=Path(raw["accuracy_gate"]) if raw.get("accuracy_gate") else None,
+        numerics=numerics,
     )
-    if cfg.precision not in PRECISIONS:
-        raise ValueError(f"precision must be one of {PRECISIONS}")
     if min(cfg.steps, cfg.batch_size, cfg.repeats, cfg.scored_repeats) < 1:
         raise ValueError("steps, batch_size and repeats must be >= 1")
     return cfg
@@ -141,15 +143,22 @@ def load_bench_config(path: Path) -> BenchConfig:
 
 
 def rollout_fn(
-    model: StepModel, state0: torch.Tensor, steps: int, precision: str, device: torch.device
+    model: StepModel,
+    state0: torch.Tensor,
+    steps: int,
+    precision: str | Numerics,
+    device: torch.device,
 ) -> Callable[[], torch.Tensor]:
     """One rollout batch: feed the model its own output `steps` times (nothing else)."""
+    numerics = parse_numerics(precision) if isinstance(precision, str) else precision
+    stepper = Stepper(model, numerics, device)
+    start = stepper.prepare(state0)
 
     def run() -> torch.Tensor:
-        state = state0
-        with torch.no_grad(), precision_mode(precision, device):
+        state = start
+        with torch.no_grad():
             for _ in range(steps):
-                state = model(state)
+                state = stepper.step(state)
         return state
 
     return run
@@ -159,7 +168,7 @@ def measure_rollout_loop(
     model: StepModel, series: torch.Tensor, batch: int, cfg: BenchConfig, device: torch.device
 ) -> dict[str, Any]:
     index = torch.arange(batch) % series.shape[0]
-    fn = rollout_fn(model, series[index].to(device), cfg.steps, cfg.precision, device)
+    fn = rollout_fn(model, series[index].to(device), cfg.steps, cfg.numerics, device)
     for _ in range(cfg.warmup):
         fn()
     synchronize(device)
@@ -206,6 +215,7 @@ def measure_scored(
         seed=0,
         starts_per_batch=cfg.scored_starts_per_batch,
         precision=cfg.precision,
+        numerics=cfg.numerics,
         deterministic=cfg.deterministic,
         baselines=True,
     )

@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "limits": {
+    "max_rel_rmse": 0.005,
+    "max_abs_acc": 0.005
+  },
+  "headline": {
+    "max_rel_rmse_diff": 0.0,
+    "worst_rmse_at": {
+      "channel": "t2m",
+      "lead_hours": 6
+    },
+    "max_abs_acc_diff": 0.0,
+    "worst_acc_at": {
+      "channel": "t2m",
+      "lead_hours": 6
+    },
+    "z500_day5_rmse": {
+      "reference": 707.5265535648099,
+      "candidate": 707.5265535648099
+    }
+  },
+  "rows": {
+    "same_rows": true,
+    "rows": 213600,
+    "bitwise_identical": true,
+    "max_relative_mse_diff": 0.0,
+    "max_abs_acc_diff": 0.0
+  },
+  "text": "PASS: bitwise identical; max RMSE change 0 %, max ACC change 0",
+  "candidate": "results/step5/2026-11-29_19-59-51_rollout_batch80_fp32_ens5_80w",
+  "reference": "results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5"
+}

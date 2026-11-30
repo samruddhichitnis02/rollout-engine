@@ -22,7 +22,7 @@ import torch
 
 from rollout_engine.data.dataset import Era5Cache, day_of_year_and_slot
 from rollout_engine.engine.config import RolloutConfig
-from rollout_engine.engine.precision import precision_mode
+from rollout_engine.engine.numerics import Stepper
 from rollout_engine.models import StepModel
 from rollout_engine.scoring import latitude_weights, weighted_acc, weighted_mse
 
@@ -88,6 +88,7 @@ class RolloutEngine:
         self, model: StepModel, data: RolloutData, cfg: RolloutConfig, device: torch.device
     ) -> None:
         self.model = model.to(device).eval()
+        self.stepper = Stepper(self.model, cfg.numerics, device)
         self.data = data
         self.cfg = cfg
         self.device = device
@@ -115,7 +116,7 @@ class RolloutEngine:
             ensemble = x0[:, None] + cfg.perturbation_scale * noise
         else:
             ensemble = x0[:, None]
-        state = ensemble.reshape(n_starts * members, *shape).to(self.device)
+        state = self.stepper.prepare(ensemble.reshape(n_starts * members, *shape).to(self.device))
         x0_dev = x0.to(self.device)
 
         columns: dict[str, list[Any]] = {
@@ -157,12 +158,10 @@ class RolloutEngine:
                     columns["members"].append(n_members)
 
         for lead in range(1, cfg.steps + 1):
-            with precision_mode(cfg.precision, self.device):
-                state = self.model(state)
-            state = state.float()
+            state = self.stepper.step(state)  # stays in its stored format (see numerics.py)
             truth = data.series[torch.from_numpy(starts + lead)].to(self.device)
             clim = self._clim(starts + lead)
-            ens = state.view(n_starts, members, *shape)
+            ens = state.float().view(n_starts, members, *shape)
             ens_mean = ens.mean(dim=1)
             var = None
             if members > 1:

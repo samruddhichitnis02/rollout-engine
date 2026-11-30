@@ -21,6 +21,7 @@ import pandas as pd
 import yaml
 from matplotlib.figure import Figure
 
+from rollout_engine.report_precision import best_passing, precision_parts
 from rollout_engine.report_step5 import busy_from, step5_parts
 from rollout_engine.runlog import Run, find_repo_root, start_run
 
@@ -420,12 +421,29 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         return float(row["rmse"].iloc[0])
 
     s5_blocks, s5_figures = step5_parts(src, md_table, src.figures_dir)
+    if "precision_study" in src.runs:
+        p_blocks, p_figures = precision_parts(src, md_table)
+        s5_blocks |= p_blocks
+        s5_figures += p_figures
     best_job = max(
         (p for p in src.json("batch_sweep", "sweep.json")["job_points"] if p["status"] == "ok"),
         key=lambda p: p["model_steps_per_s"],
     )
     busy = busy_from(src.json("batch_sweep", "sweep.json")["points"])
     blocks: dict[str, str] = dict(s5_blocks)
+    best = best_passing(src) if "precision_study" in src.runs else None
+    best_rows = (
+        [
+            [
+                "Fastest version that passes the accuracy check (speed-up 2)",
+                f"**{best['label']}: {best['speed']:,.0f} model steps per second**, "
+                f"{best['speedup']:.1f}× the 32-bit speed at the same 80 W power limit; all of "
+                f"2020 in {best['job_seconds']:.0f} s instead of {best['base_job_seconds']:.0f} s",
+            ]
+        ]
+        if best
+        else []
+    )
     measured = f"Measured ({gpu_short})"
     tp, lat = bench["throughput"], bench["latency_batch1"]
     # ---- headline (plain-language, every number from a results file)
@@ -467,6 +485,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 f"**{lat['gpu_util_mean_pct']:.0f} %** (the rest of the time it waits for Python)",
             ],
             ["GPU memory used", f"**{tp['peak_mem_gib']:.2f} GB** of 6 GB"],
+            *best_rows,
             [
                 "Best number of forecasts at once (speed-up 1)",
                 f"**{best_job['batch']}**; running more at once is not faster",
@@ -787,7 +806,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                         r["peak_mem_gib"],
                         r["gpu_util_pct"],
                         r["power_limit_w"],
-                        r["accuracy_vs_reference"],
+                        r["accuracy_vs_reference"].split(":")[0],
                         f"[log]({r['log']})",
                     ]
                     for r in ladder

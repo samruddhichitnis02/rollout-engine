@@ -1,0 +1,14 @@
+# Step 5: TensorRT engines for the trained model. The map stays FP32 outside the engine;
+# the engine computes only the 6-hour change.
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+formats: [fp16, bf16, int8]
+opt_batch: 80        # batch TensorRT tunes its kernels for (the best batch found by the sweep)
+max_batch: 512
+workspace_gib: 3     # scratch memory TensorRT may use while building (1 GiB was too small for BF16 at batch 512)
+
+calibration:         # INT8 only: a TRAINING year, never the test year
+  year: 2017
+  stride_hours: 120  # a start map every 5 days
+  leads: [0, 10, 20, 30, 40]   # the real start map + the model's own forecasts at these steps

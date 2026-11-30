@@ -1,0 +1,32 @@
+[run] 2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5  step=step5  started=2026-11-29T21:04:36-08:00
+[run] log:     logs/step5/2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5.log
+[run] results: results/step5/2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+model best.pt (sha256 57d543ed42010ca4...), precision trt_bf16, deterministic True
+356 starts (2020-01-01T00:00:00.000000000 .. 2020-12-21T00:00:00.000000000) x 5 members = 1780 rollouts x 40 steps
+batch 0: starts 16/356  (1.8 s)
+batch 1: starts 32/356  (3.3 s)
+batch 2: starts 48/356  (4.8 s)
+batch 3: starts 64/356  (6.4 s)
+batch 4: starts 80/356  (7.9 s)
+batch 5: starts 96/356  (9.4 s)
+batch 6: starts 112/356  (11.0 s)
+batch 7: starts 128/356  (12.6 s)
+batch 8: starts 144/356  (14.2 s)
+batch 9: starts 160/356  (16.9 s)
+batch 10: starts 176/356  (18.5 s)
+batch 11: starts 192/356  (20.0 s)
+batch 12: starts 208/356  (21.6 s)
+batch 13: starts 224/356  (23.1 s)
+batch 14: starts 240/356  (24.6 s)
+batch 15: starts 256/356  (26.2 s)
+batch 16: starts 272/356  (27.7 s)
+batch 17: starts 288/356  (29.3 s)
+batch 18: starts 304/356  (30.8 s)
+batch 19: starts 320/356  (32.3 s)
+batch 20: starts 336/356  (33.9 s)
+batch 21: starts 352/356  (35.4 s)
+batch 22: starts 356/356  (35.9 s)
+
+prec_trt_bf16_ens5: 356 starts x 5 members x 40 steps (trt_bf16) in 35.9 s; model z500 RMSE day 1/5/10 = 179 / 706 / 933 m2/s2
+[run] ok after 40.40 s

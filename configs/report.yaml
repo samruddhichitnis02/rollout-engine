@@ -22,3 +22,40 @@ runs:
   job_batch80_80w: results/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w
   gate_batch10: results/step5/2026-11-29_17-48-06_gate
   gate_batch80_80w: results/step5/2026-11-29_17-51-14_gate
+  precision_study: results/step5/2026-11-29_20-55-45_precision_study
+  trt_build: results/step5/2026-11-29_20-31-53_trt_build
+  prec_job_tf32: results/step5/2026-11-29_20-08-02_rollout_prec_tf32_ens5
+  prec_gate_tf32: results/step5/2026-11-29_20-10-18_gate
+  prec_job_fp16: results/step5/2026-11-29_20-11-39_rollout_prec_fp16_ens5
+  prec_gate_fp16: results/step5/2026-11-29_20-12-45_gate
+  prec_job_fp16_all: results/step5/2026-11-29_20-14-16_rollout_prec_fp16_all_ens5
+  prec_gate_fp16_all: results/step5/2026-11-29_20-15-14_gate
+  prec_job_fp16_fp32map: results/step5/2026-11-29_20-16-25_rollout_prec_fp16_fp32map_ens5
+  prec_gate_fp16_fp32map: results/step5/2026-11-29_20-17-23_gate
+  prec_job_trt_fp16: results/step5/2026-11-29_21-03-47_rollout_prec_trt_fp16_ens5
+  prec_gate_trt_fp16: results/step5/2026-11-29_21-04-28_gate
+  prec_job_bf16: results/step5/2026-11-29_20-10-28_rollout_prec_bf16_ens5
+  prec_gate_bf16: results/step5/2026-11-29_20-11-30_gate
+  prec_job_bf16_all: results/step5/2026-11-29_20-12-54_rollout_prec_bf16_all_ens5
+  prec_gate_bf16_all: results/step5/2026-11-29_20-14-06_gate
+  prec_job_bf16_fp32map: results/step5/2026-11-29_20-15-23_rollout_prec_bf16_fp32map_ens5
+  prec_gate_bf16_fp32map: results/step5/2026-11-29_20-16-16_gate
+  prec_job_trt_bf16: results/step5/2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5
+  prec_gate_trt_bf16: results/step5/2026-11-29_21-07-19_gate
+  prec_job_trt_int8: results/step5/2026-11-29_21-07-28_rollout_prec_trt_int8_ens5
+  prec_gate_trt_int8: results/step5/2026-11-29_21-08-06_gate
+  prec_job_int8_sim: results/step5/2026-11-29_20-17-31_rollout_prec_int8_sim_ens5
+  prec_gate_int8_sim: results/step5/2026-11-29_20-21-15_gate
+  prec_job_nvfp4_sim_keep_ends: results/step5/2026-11-29_20-21-23_rollout_prec_nvfp4_sim_keep_ends_ens5
+  prec_gate_nvfp4_sim_keep_ends: results/step5/2026-11-29_20-28-38_gate
+  prec_bench_tf32: results/step5/2026-11-29_20-42-11_bench_prec_tf32
+  prec_bench_fp16: results/step5/2026-11-29_20-46-29_bench_prec_fp16
+  prec_bench_fp16_all: results/step5/2026-11-29_20-49-08_bench_prec_fp16_all
+  prec_bench_fp16_fp32map: results/step5/2026-11-29_20-51-32_bench_prec_fp16_fp32map
+  prec_bench_trt_fp16: results/step5/2026-11-29_21-08-15_bench_prec_trt_fp16
+  prec_bench_bf16: results/step5/2026-11-29_20-45-08_bench_prec_bf16
+  prec_bench_bf16_all: results/step5/2026-11-29_20-47-57_bench_prec_bf16_all
+  prec_bench_bf16_fp32map: results/step5/2026-11-29_20-50-22_bench_prec_bf16_fp32map
+  prec_bench_trt_bf16: results/step5/2026-11-29_21-09-04_bench_prec_trt_bf16
+  prec_bench_trt_int8: results/step5/2026-11-29_21-09-57_bench_prec_trt_int8
+  batch_sweep_trt: results/step5/2026-11-29_21-12-34_sweep_batch_trt_fp16

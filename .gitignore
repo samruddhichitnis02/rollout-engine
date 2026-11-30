@@ -71,6 +71,7 @@ checkpoints/
 *.ckpt
 *.safetensors
 *.onnx
+*.onnx.data
 *.engine
 *.plan
 *.trt

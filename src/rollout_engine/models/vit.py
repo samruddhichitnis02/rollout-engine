@@ -110,6 +110,10 @@ class WeatherViT(StepModel):
         return dict(self._config)
 
     def forward(self, state: torch.Tensor) -> torch.Tensor:
+        return state + self.delta(state)
+
+    def delta(self, state: torch.Tensor) -> torch.Tensor:
+        """The 6-hour change only (already scaled): next state = state + delta(state)."""
         batch = state.shape[0]
         static = self.static.to(state.dtype).expand(batch, -1, -1, -1)
         x = self.embed(torch.cat([state, static], dim=1))  # (B, dim, H/p, W/p)
@@ -123,4 +127,4 @@ class WeatherViT(StepModel):
             .permute(0, 3, 1, 4, 2, 5)
             .reshape(batch, c, self.tokens_h * p, self.tokens_w * p)
         )
-        return state + change * self.residual_scale.view(1, -1, 1, 1).to(change.dtype)
+        return change * self.residual_scale.view(1, -1, 1, 1).to(change.dtype)

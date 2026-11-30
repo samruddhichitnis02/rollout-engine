@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from rollout_engine.engine.precision import PRECISIONS
+from rollout_engine.engine.numerics import PRESETS, Numerics, parse_numerics
 
 
 @dataclass(frozen=True)
@@ -26,21 +26,24 @@ class RolloutConfig:
     perturbation_scale: float  # std of Gaussian noise added to each member, normalized units
     seed: int
     starts_per_batch: int  # rollouts per batch = starts_per_batch * ensemble_size
-    precision: str
+    precision: str  # name of the numerics setting (see engine/numerics.py)
     deterministic: bool
     baselines: bool  # also score persistence and climatology
     log_step: int = 3  # logs/stepN/ folder for runs of this config (Step 5 rungs use 5)
+    numerics: Numerics = PRESETS["fp32"]
 
     def to_dict(self) -> dict[str, Any]:
         out = asdict(self)
         out["checkpoint"] = str(self.checkpoint)
         out["data_config"] = str(self.data_config)
+        out["numerics"] = self.numerics.to_dict()
         return out
 
 
 def parse_rollout_config(raw: dict[str, Any]) -> RolloutConfig:
     starts = raw["starts"]
     ensemble = raw.get("ensemble", {})
+    numerics = parse_numerics(raw["precision"])
     cfg = RolloutConfig(
         name=str(raw["name"]),
         checkpoint=Path(raw["checkpoint"]),
@@ -55,13 +58,12 @@ def parse_rollout_config(raw: dict[str, Any]) -> RolloutConfig:
         perturbation_scale=float(ensemble.get("perturbation_scale", 0.0)),
         seed=int(ensemble.get("seed", 0)),
         starts_per_batch=int(raw["starts_per_batch"]),
-        precision=str(raw["precision"]),
+        precision=numerics.name,
         deterministic=bool(raw.get("deterministic", False)),
         baselines=bool(raw.get("baselines", True)),
         log_step=int(raw.get("step", 3)),
+        numerics=numerics,
     )
-    if cfg.precision not in PRECISIONS:
-        raise ValueError(f"precision must be one of {PRECISIONS}")
     if cfg.steps < 1 or cfg.ensemble_size < 1 or cfg.starts_per_batch < 1:
         raise ValueError("steps, ensemble size and starts_per_batch must be >= 1")
     if cfg.ensemble_size > 1 and cfg.perturbation_scale <= 0:

@@ -1,0 +1,28 @@
+# Step 5, speed-up 2 (number formats): the 80 W baseline with ONLY the precision changed.
+step: 5
+name: prec_bf16
+label: "BF16, PyTorch autocast"
+change: "precision fp32 -> bf16"
+why: "fewer bits per number: faster math, less memory traffic"
+accuracy: "see accuracy_gate"
+accuracy_gate: results/step5/2026-11-29_20-11-30_gate
+
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+precision: bf16
+deterministic: true
+steps: 40                # one rollout = 40 steps = 10 days
+batch_size: 80           # rollouts per batch, as in the reference (16 starts x 5 members)
+warmup: 3                # untimed full rollouts first
+repeats: 10              # timed rollouts; median and range reported
+
+scored:                  # the real Step 3 job (copy + rollout + scoring) on a subset
+  starts: 64
+  starts_per_batch: 16
+  members: 5
+  perturbation_scale: 0.02
+  repeats: 3
+
+util_period_s: 0.1       # GPU utilization sampling period

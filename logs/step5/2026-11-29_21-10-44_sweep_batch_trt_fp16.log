@@ -1,0 +1,30 @@
+[run] 2026-11-29_21-10-44_sweep_batch_trt_fp16  step=step5  started=2026-11-29T21:10:44-08:00
+[run] log:     logs/step5/2026-11-29_21-10-44_sweep_batch_trt_fp16.log
+[run] results: results/step5/2026-11-29_21-10-44_sweep_batch_trt_fp16/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+batch sweep on NVIDIA GeForce RTX 3060 Laptop GPU: precision trt_fp16, 8 steps per rollout, 2 warmup + 5 timed repeats per batch size
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/2] model only (data already on the GPU):
+  batch     1:      823 steps/s (631-874),    1.21 ms per batch step, peak 0.02 GiB, util 27.0 %
+  batch     2:     1388 steps/s (1031-1439),    1.44 ms per batch step, peak 0.02 GiB, util 23.0 %
+  batch     4:     1884 steps/s (1863-1910),    2.12 ms per batch step, peak 0.02 GiB, util 27.0 %
+  batch     8:     2266 steps/s (2152-2276),    3.53 ms per batch step, peak 0.02 GiB, util 18.0 %
+  batch    16:     2480 steps/s (2474-2485),    6.45 ms per batch step, peak 0.02 GiB, util 59.8 %
+  batch    32:     2579 steps/s (2569-2583),   12.41 ms per batch step, peak 0.02 GiB, util 87.5 %
+  batch    64:     2631 steps/s (2282-2632),   24.32 ms per batch step, peak 0.03 GiB, util 98.8 %
+  batch   128:     2295 steps/s (2250-2306),   55.77 ms per batch step, peak 0.04 GiB, util 99.6 %
+  batch   256:     1971 steps/s (1970-1972),  129.85 ms per batch step, peak 0.06 GiB, util 99.9 %
+  batch   512:     1837 steps/s (1835-1838),  278.66 ms per batch step, peak 0.10 GiB, util 100.0 %
+
+[2/2] whole job (128 starts x 5 members, copy + rollout + scoring):
+  batch     5 (  1 starts x 5):      999 steps/s end to end (5.10-5.15 s per job)
+  batch    10 (  2 starts x 5):     1491 steps/s end to end (3.43-3.44 s per job)
+  batch    20 (  4 starts x 5):     1916 steps/s end to end (2.66-2.68 s per job)
+  batch    40 (  8 starts x 5):     2116 steps/s end to end (2.41-2.43 s per job)
+  batch    80 ( 16 starts x 5):     2286 steps/s end to end (2.23-2.25 s per job)
+  batch   160 ( 32 starts x 5):     2008 steps/s end to end (2.55-2.55 s per job)
+  batch   320 ( 64 starts x 5):     1823 steps/s end to end (2.80-2.82 s per job)
+
+batch sweep (trt_fp16) on NVIDIA GeForce RTX 3060 Laptop GPU: model only best 2631 steps/s at batch 64 (knee batch 32); chosen on whole job: batch 80 (2286 steps/s, >= 95 % of best 2286)
+[run] ok after 104.59 s

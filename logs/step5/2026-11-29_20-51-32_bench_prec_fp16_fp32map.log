@@ -1,0 +1,20 @@
+[run] 2026-11-29_20-51-32_bench_prec_fp16_fp32map  step=step5  started=2026-11-29T20:51:32-08:00
+[run] log:     logs/step5/2026-11-29_20-51-32_bench_prec_fp16_fp32map.log
+[run] results: results/step5/2026-11-29_20-51-32_bench_prec_fp16_fp32map/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+FP16 network, 32-bit map on NVIDIA GeForce RTX 3060 Laptop GPU; precision fp16_fp32map, deterministic True, 40 steps per rollout
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/3] throughput: batch 80, 10 timed repeats ...
+      1564 model steps/s (range 1560-1576), 39.10 rollouts/s, peak mem 0.25 GiB, GPU util 99.7 %
+[2/3] latency: batch 1 ...
+      one 40-step rollout: 310.9 ms (range 274.5-329.4 ms), 7.77 ms per step, GPU util 21.6 %
+[3/3] scored job: 64 starts x 5 members ...
+      37.34 rollouts/s end to end (1493 model steps/s)
+
+GPU state before: [{'index': '0', 'clocks.sm': '1425', 'clocks.mem': '7001', 'temperature.gpu': '64', 'power.draw': '25.88', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '4', 'memory.used': '147'}]
+GPU state after:  [{'index': '0', 'clocks.sm': '1455', 'clocks.mem': '7001', 'temperature.gpu': '71', 'power.draw': '79.70', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '92', 'memory.used': '527'}]
+added row 8 to results/perf/ladder.csv
+
+FP16 network, 32-bit map on NVIDIA GeForce RTX 3060 Laptop GPU: 1564 model steps/s at batch 80 (39.10 rollouts/s), batch-1 rollout 311 ms, scored job 37.34 rollouts/s, peak mem 0.25 GiB, GPU util 99.7 %
+[run] ok after 70.63 s

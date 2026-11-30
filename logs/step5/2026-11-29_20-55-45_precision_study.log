@@ -1,0 +1,37 @@
+[run] 2026-11-29_20-55-45_precision_study  step=step5  started=2026-11-29T20:55:45-08:00
+[run] log:     logs/step5/2026-11-29_20-55-45_precision_study.log
+[run] results: results/step5/2026-11-29_20-55-45_precision_study/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+precision study: 119 start dates x 40 steps, 24 formats, each compared with FP32
+[11/29/2026-20:55:51] [TRT] [W] WARNING The logger passed into createInferRuntime differs from one already registered for an existing builder, runtime, or refitter. So the current new logger is ignored, and TensorRT will use the existing one which is returned by nvinfer1::getLogger() instead.
+[11/29/2026-20:55:51] [TRT] [W] WARNING The logger passed into createInferRuntime differs from one already registered for an existing builder, runtime, or refitter. So the current new logger is ignored, and TensorRT will use the existing one which is returned by nvinfer1::getLogger() instead.
+[11/29/2026-20:56:17] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+[11/29/2026-20:56:18] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+[11/29/2026-20:56:20] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  starts 60/119
+  starts 119/119
+  fp32                       z500 drift day1     0.000  day10     0.00 (  0.0 % of error)  worst skill change   0.00 %  10.1 s
+  tf32                       z500 drift day1     0.743  day10    19.25 (  1.9 % of error)  worst skill change   0.02 %  8.0 s
+  bf16                       z500 drift day1     6.724  day10   162.64 ( 15.8 % of error)  worst skill change   0.20 %  3.5 s
+  fp16                       z500 drift day1     0.847  day10    22.59 (  2.2 % of error)  worst skill change   0.06 %  3.8 s
+  bf16_all                   z500 drift day1    13.204  day10   251.34 ( 24.4 % of error)  worst skill change   0.84 %  2.8 s
+  fp16_all                   z500 drift day1     1.650  day10    36.53 (  3.5 % of error)  worst skill change   0.07 %  3.0 s
+  bf16_fp32map               z500 drift day1     8.182  day10   200.69 ( 19.5 % of error)  worst skill change   0.27 %  2.8 s
+  fp16_fp32map               z500 drift day1     1.031  day10    27.00 (  2.6 % of error)  worst skill change   0.07 %  3.0 s
+  trt_fp16                   z500 drift day1     1.697  day10    45.22 (  4.4 % of error)  worst skill change   0.08 %  1.9 s
+  trt_bf16                   z500 drift day1     8.450  day10   202.31 ( 19.7 % of error)  worst skill change   0.28 %  2.0 s
+  trt_int8                   z500 drift day1    29.528  day10   521.21 ( 50.6 % of error)  worst skill change   2.36 %  1.7 s
+  bf16_fp32map_keep_embed    z500 drift day1     8.038  day10   195.91 ( 19.0 % of error)  worst skill change   0.29 %  2.8 s
+  bf16_fp32map_keep_attn     z500 drift day1     8.224  day10   201.49 ( 19.6 % of error)  worst skill change   0.45 %  4.3 s
+  bf16_fp32map_keep_mlp      z500 drift day1     8.229  day10   195.81 ( 19.0 % of error)  worst skill change   0.36 %  6.6 s
+  bf16_fp32map_keep_norm     z500 drift day1     8.182  day10   200.69 ( 19.5 % of error)  worst skill change   0.27 %  3.3 s
+  bf16_fp32map_keep_head     z500 drift day1     8.166  day10   199.00 ( 19.3 % of error)  worst skill change   0.24 %  2.8 s
+  int8_sim                   z500 drift day1    20.140  day10   405.70 ( 39.4 % of error)  worst skill change   2.98 %  14.0 s
+  mxfp4_w_sim                z500 drift day1   211.285  day10  1630.21 (158.4 % of error)  worst skill change  79.44 %  10.0 s
+  mxfp4_sim                  z500 drift day1   278.283  day10  1633.40 (158.7 % of error)  worst skill change  95.26 %  21.6 s
+  nvfp4_w_sim                z500 drift day1   170.699  day10  1198.50 (116.4 % of error)  worst skill change  70.57 %  10.1 s
+  nvfp4_sim                  z500 drift day1   214.259  day10  1172.50 (113.9 % of error)  worst skill change  74.68 %  24.0 s
+  nvfp4_all_sim              z500 drift day1   726.312  day10  3171.61 (308.1 % of error)  worst skill change 538.71 %  24.1 s
+  nvfp4_sim_keep_ends        z500 drift day1   158.111  day10   988.20 ( 96.0 % of error)  worst skill change  46.29 %  23.6 s
+  mxfp4_sim_keep_ends        z500 drift day1   210.722  day10  1148.26 (111.5 % of error)  worst skill change  67.82 %  21.1 s
+[run] ok after 233.72 s

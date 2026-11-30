@@ -1,0 +1,20 @@
+[run] 2026-11-29_20-42-11_bench_prec_tf32  step=step5  started=2026-11-29T20:42:11-08:00
+[run] log:     logs/step5/2026-11-29_20-42-11_bench_prec_tf32.log
+[run] results: results/step5/2026-11-29_20-42-11_bench_prec_tf32/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+TF32 math on NVIDIA GeForce RTX 3060 Laptop GPU; precision tf32, deterministic True, 40 steps per rollout
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/3] throughput: batch 80, 10 timed repeats ...
+      593 model steps/s (range 592-594), 14.82 rollouts/s, peak mem 0.45 GiB, GPU util 99.9 %
+[2/3] latency: batch 1 ...
+      one 40-step rollout: 182.9 ms (range 175.3-210.9 ms), 4.57 ms per step, GPU util 51.6 %
+[3/3] scored job: 64 starts x 5 members ...
+      14.37 rollouts/s end to end (575 model steps/s)
+
+GPU state before: [{'index': '0', 'clocks.sm': '1425', 'clocks.mem': '7001', 'temperature.gpu': '62', 'power.draw': '26.79', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '5', 'memory.used': '147'}]
+GPU state after:  [{'index': '0', 'clocks.sm': '1597', 'clocks.mem': '7001', 'temperature.gpu': '72', 'power.draw': '79.77', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '96', 'memory.used': '807'}]
+added row 2 to results/perf/ladder.csv
+
+TF32 math on NVIDIA GeForce RTX 3060 Laptop GPU: 593 model steps/s at batch 80 (14.82 rollouts/s), batch-1 rollout 183 ms, scored job 14.37 rollouts/s, peak mem 0.45 GiB, GPU util 99.9 %
+[run] ok after 170.34 s

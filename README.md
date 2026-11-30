@@ -24,7 +24,8 @@ day of a whole year and check each one against the weather that really happened.
 > [How good are the forecasts](#6-how-good-are-the-forecasts) ·
 > [How fast is it](#7-how-fast-is-it-before-any-speed-ups) ·
 > [Speed-up 1: batch size](#8-speed-up-1-how-many-forecasts-at-once) ·
-> [Reproduce](#9-how-to-reproduce)
+> [Speed-up 2: fewer bits](#9-speed-up-2-fewer-bits-per-number) ·
+> [Reproduce](#10-how-to-reproduce)
 
 Every number on this page comes from a saved result file (`rollout-engine report` fills them
 in) and links to the log of the run that made it. No number is typed in by hand.
@@ -43,6 +44,7 @@ in) and links to the log of the run that made it. No number is typed in by hand.
 | Time for one forecast on its own | **216 ms** for 40 steps (10 days) |
 | Share of time the GPU is busy, one forecast at a time | **53 %** (the rest of the time it waits for Python) |
 | GPU memory used | **0.45 GB** of 6 GB |
+| Fastest version that passes the accuracy check (speed-up 2) | **TensorRT FP16, 32-bit map: 2,625 model steps per second**, 5.6× the 32-bit speed at the same 80 W power limit; all of 2020 in 31 s instead of 157 s |
 | Best number of forecasts at once (speed-up 1) | **80**; running more at once is not faster |
 <!-- /report:headline -->
 
@@ -80,7 +82,7 @@ flowchart LR
 | 2 | Trained a small Vision Transformer to predict the weather 6 hours ahead. Any other model can be plugged in | [`models/`](src/rollout_engine/models), [`training.py`](src/rollout_engine/training.py) |
 | 3 | Built the engine: a 10-day forecast from every day of 2020, 5 copies each, every step checked | [`engine/`](src/rollout_engine/engine) |
 | 4 | Measured speed, time per forecast, memory and how busy the GPU is | [`bench/rollout_bench.py`](src/rollout_engine/bench/rollout_bench.py) |
-| 5 | Made it faster, one change at a time, checking every time that the forecasts stay the same. Speed-up 1: how many forecasts run at once | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py) |
+| 5 | Made it faster, one change at a time, checking every time that the forecasts stay the same. Speed-up 1: how many forecasts run at once. Speed-up 2: fewer bits per number (16, 8, 4) and TensorRT | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py), [`engine/numerics.py`](src/rollout_engine/engine/numerics.py), [`engine/tensorrt_backend.py`](src/rollout_engine/engine/tensorrt_backend.py) |
 
 ![Wall time per stage](docs/figures/pipeline_times.png)
 
@@ -383,6 +385,16 @@ time, because Python sends it many small tasks one by one.*
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Baseline: FP32 eager | 543.0 (538.7-548.5) | 13.574 | 215.7 (180.2-240.0) | 13.0 | 0.454 | 99.9 | >=103 (Dynamic Boost active; drew 103 W) | is the reference (Step 3) | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) |
 | 1 | Baseline at 80 W: FP32 eager | 472.3 (471.0-476.4) | 11.806 | 187.2 (183.4-200.5) | 11.518 | 0.454 | 99.9 | 80.00 | is the reference (Step 3) | [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) |
+| 2 | TF32 math | 593.0 (592.5-593.7) | 14.824 | 182.9 (175.3-210.9) | 14.373 | 0.454 | 99.9 | 80.00 | PASS | [log](logs/step5/2026-11-29_20-42-11_bench_prec_tf32.log) |
+| 3 | BF16, PyTorch autocast | 1476.2 (1474.9-1478.6) | 36.905 | 366.5 (344.2-381.3) | 34.551 | 0.306 | 99.7 | 80.00 | FAIL | [log](logs/step5/2026-11-29_20-45-08_bench_prec_bf16.log) |
+| 4 | FP16, PyTorch autocast | 1376.0 (1373.7-1379.6) | 34.399 | 462.9 (432.6-493.9) | 32.973 | 0.306 | 99.8 | 80.00 | PASS | [log](logs/step5/2026-11-29_20-46-29_bench_prec_fp16.log) |
+| 5 | BF16 everywhere, map too | 1733.2 (1730.7-1735.5) | 43.33 | 270.1 (197.4-310.6) | 40.616 | 0.245 | 99.8 | 80.00 | FAIL | [log](logs/step5/2026-11-29_20-47-57_bench_prec_bf16_all.log) |
+| 6 | FP16 everywhere, map too | 1578.9 (1575.2-1580.9) | 39.472 | 205.8 (192.1-216.7) | 37.327 | 0.245 | 99.7 | 80.00 | PASS | [log](logs/step5/2026-11-29_20-49-08_bench_prec_fp16_all.log) |
+| 7 | BF16 network, 32-bit map | 1732.8 (1728.0-1734.8) | 43.32 | 199.4 (179.3-266.5) | 40.453 | 0.25 | 99.7 | 80.00 | FAIL | [log](logs/step5/2026-11-29_20-50-22_bench_prec_bf16_fp32map.log) |
+| 8 | FP16 network, 32-bit map | 1563.8 (1559.5-1575.7) | 39.096 | 310.9 (274.5-329.4) | 37.337 | 0.25 | 99.7 | 80.00 | PASS | [log](logs/step5/2026-11-29_20-51-32_bench_prec_fp16_fp32map.log) |
+| 9 | TensorRT FP16, 32-bit map | 2624.8 (2620.7-2628.5) | 65.621 | 56.3 (46.5-78.4) | 58.985 | 0.03 | 99.5 | 80.00 | PASS | [log](logs/step5/2026-11-29_21-08-15_bench_prec_trt_fp16.log) |
+| 10 | TensorRT BF16, 32-bit map | 2354.4 (2351.3-2363.5) | 58.86 | 47.8 (39.7-63.0) | 53.976 | 0.03 | 99.6 | 80.00 | FAIL | [log](logs/step5/2026-11-29_21-09-04_bench_prec_trt_bf16.log) |
+| 11 | TensorRT INT8 matmuls, 32-bit map | 2844.6 (2842.3-2848.3) | 71.114 | 72.3 (49.5-83.1) | 63.169 | 0.03 | 99.5 | 80.00 | FAIL | [log](logs/step5/2026-11-29_21-09-57_bench_prec_trt_int8.log) |
 
 Measured (RTX 3060 Laptop GPU). One forecast = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
 <!-- /report:ladder -->
@@ -502,7 +514,90 @@ Evidence: [log](logs/step5/2026-11-29_17-55-34_sweep_batch_fp32.log) · [manifes
 
 ---
 
-## 9. How to reproduce
+## 9. Speed-up 2: fewer bits per number
+
+**The idea.** Every number in the model is normally stored with 32 bits. With fewer bits
+(16, 8 or even 4) the GPU does the math faster and moves less data, but every number gets
+rounded a little.
+
+**Why this is harder for our model.** It feeds its own forecast back in 40 times. A small
+rounding error at step 1 becomes part of the input to step 2, and so on. So we did not check
+one step; we measured the difference from 32-bit **at every step, out to 10 days**.
+
+**Our extra idea: keep the map in 32-bit.** Each step is *new map = map + change*. Computing
+the change is almost all the work, so it runs in 16-bit. The map itself, which is passed from
+step to step, stays in 32-bit, so it is never rounded.
+
+```mermaid
+flowchart LR
+    M["Map<br/>(32-bit)"] --> N["Network computes the change<br/>(16-bit, fast)"]
+    N --> A["map + change<br/>(32-bit)"]
+    M --> A
+    A -->|"next step (× 40)"| M
+```
+
+**What we tried**
+
+| Format | Bits | How it ran |
+|---|---|---|
+| TF32 | 19 (inside 32-bit) | measured |
+| BF16 / FP16 | 16 | measured: everything 16-bit, or network 16-bit with the map in 32-bit, or PyTorch autocast |
+| TensorRT FP16 / BF16 / INT8 | 16 / 16 / 8 | measured with NVIDIA TensorRT (map kept in 32-bit), INT8 calibrated on 2017 weather (a training year) |
+| INT8, MXFP4, NVFP4 | 8 / 4 | simulated: numbers rounded exactly like the format, math still 32-bit. Accuracy only: this GPU has no 4-bit hardware |
+
+![Speed vs accuracy](docs/figures/precision_tradeoff.png)
+
+*Each dot is one number format. Right = faster, down = closer to the 32-bit forecast. Green
+dots pass the accuracy check.*
+
+**What we found**
+
+<!-- report:precision_findings -->
+1. **The fastest version that passes: TensorRT FP16, 32-bit map.** 2,625 model steps per second, 5.6× the 32-bit speed (472). All of 2020 takes 31 s instead of 157 s.
+2. **FP16 beats BF16 on accuracy here.** 4 of 4 FP16 versions pass the accuracy check, 0 of 4 BF16 versions. After 10 days FP16 is 27 m²/s² away from 32-bit, BF16 201 (7× more). Both have 16 bits, but FP16 uses more of them for digits and fewer for range. Our numbers are scaled to a small range, so the extra digits matter more.
+3. **Keeping the map in 32-bit helps, at almost no cost.** The difference after 10 days drops by 20 % (BF16) and 26 % (FP16); the speed drops by at most 1.0 %.
+4. **No single layer is the problem.** Keeping any one part in 32-bit changes little (chart below). What helps more is keeping the running totals inside the network in 32-bit, which PyTorch's autocast does: 163 vs 201 m²/s².
+5. **8-bit is the fastest but not accurate enough; 4-bit is far off.** TensorRT INT8 runs at 2,845 steps per second, but changes the error by up to 1.5 % (limit 0.5 %). The best 4-bit option (NVFP4, simulated) changes it by up to 26 %. Without retraining the model for these formats, the rounding errors pile up over the 40 steps.
+6. **The best batch size did not move.** With TensorRT FP16, 80 forecasts at a time is still the fastest for the whole job.
+<!-- /report:precision_findings -->
+
+![How the difference grows](docs/figures/precision_growth.png)
+
+*The difference from the 32-bit forecast at every step (log scale). It grows steadily over the
+10 days for every format, but stays far below the forecast's own error (dashed line).*
+
+<!-- report:precision_table -->
+| Number format | Steps per second | Speed vs 32-bit | All of 2020 | GPU memory, GiB | z500 difference after 10 days | Largest change in error | Largest change in ACC | Accuracy check |
+|---|---|---|---|---|---|---|---|---|
+| 32-bit (reference) | 472 | 1.00× | 157 s | 0.45 | 0 | 0 % | 0 | reference |
+| TF32 math | 593 | **1.26×** | 126 s | 0.45 | 19 | 0.015 % | 0.00023 | **PASS** |
+| FP16, PyTorch autocast | 1376 | **2.91×** | 57 s | 0.31 | 23 | 0.018 % | 0.00018 | **PASS** |
+| FP16 everywhere, map too | 1579 | **3.34×** | 50 s | 0.25 | 37 | 0.041 % | 0.00058 | **PASS** |
+| FP16 network, 32-bit map | 1564 | **3.31×** | 50 s | 0.25 | 27 | 0.041 % | 0.00072 | **PASS** |
+| TensorRT FP16, 32-bit map | 2625 | **5.56×** | 31 s | 0.03 | 45 | 0.051 % | 0.0003 | **PASS** |
+| BF16, PyTorch autocast | 1476 | **3.13×** | 54 s | 0.31 | 163 | 0.31 % | 0.0069 | FAIL |
+| BF16 everywhere, map too | 1733 | **3.67×** | 47 s | 0.25 | 251 | 0.55 % | 0.013 | FAIL |
+| BF16 network, 32-bit map | 1733 | **3.67×** | 46 s | 0.25 | 201 | 0.44 % | 0.013 | FAIL |
+| TensorRT BF16, 32-bit map | 2354 | **4.99×** | 36 s | 0.03 | 202 | 0.38 % | 0.011 | FAIL |
+| TensorRT INT8 matmuls, 32-bit map | 2845 | **6.02×** | 29 s | 0.03 | 521 | 1.5 % | 0.013 | FAIL |
+| INT8 weights + activations (sim.) | – (simulated) | – | – (simulated) | – | 406 | 1.9 % | 0.0077 | FAIL |
+| NVFP4, input + output layers 32-bit (sim.) | – (simulated) | – | – (simulated) | – | 988 | 26 % | 0.13 | FAIL |
+
+All measured at the 80 W power limit, 80 forecasts at a time. *Steps per second*: model only. *All of 2020*: the whole job (1,780 ten-day forecasts, with copying and checking). The accuracy check allows at most 0.5 % change in error and 0.005 in ACC, for every field and every forecast length. *z500 difference*: from the precision study (119 start days). Evidence: [tf32](results/step5/2026-11-29_20-10-18_gate/gate.json) · [fp16](results/step5/2026-11-29_20-12-45_gate/gate.json) · [fp16_all](results/step5/2026-11-29_20-15-14_gate/gate.json) · [fp16_fp32map](results/step5/2026-11-29_20-17-23_gate/gate.json) · [trt_fp16](results/step5/2026-11-29_21-04-28_gate/gate.json) · [bf16](results/step5/2026-11-29_20-11-30_gate/gate.json) · [bf16_all](results/step5/2026-11-29_20-14-06_gate/gate.json) · [bf16_fp32map](results/step5/2026-11-29_20-16-16_gate/gate.json) · [trt_bf16](results/step5/2026-11-29_21-07-19_gate/gate.json) · [trt_int8](results/step5/2026-11-29_21-08-06_gate/gate.json) · [int8_sim](results/step5/2026-11-29_20-21-15_gate/gate.json) · [nvfp4_sim_keep_ends](results/step5/2026-11-29_20-28-38_gate/gate.json)
+<!-- /report:precision_table -->
+
+![Which part needs 32-bit](docs/figures/precision_parts.png)
+
+*Starting from a BF16 network with a 32-bit map, we kept one part at a time in 32-bit. No
+single part makes much difference.*
+
+![8-bit and 4-bit](docs/figures/precision_lowbit.png)
+
+*8-bit and 4-bit formats, simulated. Red bars go past the accuracy limit.*
+
+---
+
+## 10. How to reproduce
 
 ```bash
 bash scripts/setup_env.sh && source ~/venvs/rollout-engine/bin/activate   # WSL2 Ubuntu + NVIDIA GPU
@@ -520,6 +615,10 @@ rollout-engine sweep --config configs/sweep/batch_fp32.yaml                # spe
 rollout-engine rollout --config configs/rollout/step5_01_batch10_fp32_ens5.yaml
 rollout-engine rollout --config configs/rollout/step5_00_batch80_fp32_ens5.yaml
 rollout-engine gate <results/step5/run>                                    # accuracy check
+rollout-engine precision                                                   # speed-up 2: drift study
+pip install -e ".[tensorrt]" && rollout-engine trt-build                    # TensorRT engines
+bash scripts/step5_precision_gates.sh                                      # full 2020 job + check, per format
+rollout-engine bench --config configs/bench/step5_02_prec_<format>.yaml --ladder
 rollout-engine report                                                      # rebuild this page
 ```
 
@@ -559,6 +658,43 @@ Model files are checked by their SHA-256 fingerprint. Exact package versions are
 | step5 | `2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w` | ok | [log](logs/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w.log) |
 | step5 | `2026-11-29_17-48-06_gate` | ok | [log](logs/step5/2026-11-29_17-48-06_gate.log) |
 | step5 | `2026-11-29_17-51-14_gate` | ok | [log](logs/step5/2026-11-29_17-51-14_gate.log) |
+| step5 | `2026-11-29_20-55-45_precision_study` | ok | [log](logs/step5/2026-11-29_20-55-45_precision_study.log) |
+| step5 | `2026-11-29_20-31-53_trt_build` | ok | [log](logs/step5/2026-11-29_20-31-53_trt_build.log) |
+| step5 | `2026-11-29_20-08-02_rollout_prec_tf32_ens5` | ok | [log](logs/step5/2026-11-29_20-08-02_rollout_prec_tf32_ens5.log) |
+| step5 | `2026-11-29_20-10-18_gate` | ok | [log](logs/step5/2026-11-29_20-10-18_gate.log) |
+| step5 | `2026-11-29_20-11-39_rollout_prec_fp16_ens5` | ok | [log](logs/step5/2026-11-29_20-11-39_rollout_prec_fp16_ens5.log) |
+| step5 | `2026-11-29_20-12-45_gate` | ok | [log](logs/step5/2026-11-29_20-12-45_gate.log) |
+| step5 | `2026-11-29_20-14-16_rollout_prec_fp16_all_ens5` | ok | [log](logs/step5/2026-11-29_20-14-16_rollout_prec_fp16_all_ens5.log) |
+| step5 | `2026-11-29_20-15-14_gate` | ok | [log](logs/step5/2026-11-29_20-15-14_gate.log) |
+| step5 | `2026-11-29_20-16-25_rollout_prec_fp16_fp32map_ens5` | ok | [log](logs/step5/2026-11-29_20-16-25_rollout_prec_fp16_fp32map_ens5.log) |
+| step5 | `2026-11-29_20-17-23_gate` | ok | [log](logs/step5/2026-11-29_20-17-23_gate.log) |
+| step5 | `2026-11-29_21-03-47_rollout_prec_trt_fp16_ens5` | ok | [log](logs/step5/2026-11-29_21-03-47_rollout_prec_trt_fp16_ens5.log) |
+| step5 | `2026-11-29_21-04-28_gate` | ok | [log](logs/step5/2026-11-29_21-04-28_gate.log) |
+| step5 | `2026-11-29_20-10-28_rollout_prec_bf16_ens5` | ok | [log](logs/step5/2026-11-29_20-10-28_rollout_prec_bf16_ens5.log) |
+| step5 | `2026-11-29_20-11-30_gate` | ok | [log](logs/step5/2026-11-29_20-11-30_gate.log) |
+| step5 | `2026-11-29_20-12-54_rollout_prec_bf16_all_ens5` | ok | [log](logs/step5/2026-11-29_20-12-54_rollout_prec_bf16_all_ens5.log) |
+| step5 | `2026-11-29_20-14-06_gate` | ok | [log](logs/step5/2026-11-29_20-14-06_gate.log) |
+| step5 | `2026-11-29_20-15-23_rollout_prec_bf16_fp32map_ens5` | ok | [log](logs/step5/2026-11-29_20-15-23_rollout_prec_bf16_fp32map_ens5.log) |
+| step5 | `2026-11-29_20-16-16_gate` | ok | [log](logs/step5/2026-11-29_20-16-16_gate.log) |
+| step5 | `2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5` | ok | [log](logs/step5/2026-11-29_21-04-36_rollout_prec_trt_bf16_ens5.log) |
+| step5 | `2026-11-29_21-07-19_gate` | ok | [log](logs/step5/2026-11-29_21-07-19_gate.log) |
+| step5 | `2026-11-29_21-07-28_rollout_prec_trt_int8_ens5` | ok | [log](logs/step5/2026-11-29_21-07-28_rollout_prec_trt_int8_ens5.log) |
+| step5 | `2026-11-29_21-08-06_gate` | ok | [log](logs/step5/2026-11-29_21-08-06_gate.log) |
+| step5 | `2026-11-29_20-17-31_rollout_prec_int8_sim_ens5` | ok | [log](logs/step5/2026-11-29_20-17-31_rollout_prec_int8_sim_ens5.log) |
+| step5 | `2026-11-29_20-21-15_gate` | ok | [log](logs/step5/2026-11-29_20-21-15_gate.log) |
+| step5 | `2026-11-29_20-21-23_rollout_prec_nvfp4_sim_keep_ends_ens5` | ok | [log](logs/step5/2026-11-29_20-21-23_rollout_prec_nvfp4_sim_keep_ends_ens5.log) |
+| step5 | `2026-11-29_20-28-38_gate` | ok | [log](logs/step5/2026-11-29_20-28-38_gate.log) |
+| step5 | `2026-11-29_20-42-11_bench_prec_tf32` | ok | [log](logs/step5/2026-11-29_20-42-11_bench_prec_tf32.log) |
+| step5 | `2026-11-29_20-46-29_bench_prec_fp16` | ok | [log](logs/step5/2026-11-29_20-46-29_bench_prec_fp16.log) |
+| step5 | `2026-11-29_20-49-08_bench_prec_fp16_all` | ok | [log](logs/step5/2026-11-29_20-49-08_bench_prec_fp16_all.log) |
+| step5 | `2026-11-29_20-51-32_bench_prec_fp16_fp32map` | ok | [log](logs/step5/2026-11-29_20-51-32_bench_prec_fp16_fp32map.log) |
+| step5 | `2026-11-29_21-08-15_bench_prec_trt_fp16` | ok | [log](logs/step5/2026-11-29_21-08-15_bench_prec_trt_fp16.log) |
+| step5 | `2026-11-29_20-45-08_bench_prec_bf16` | ok | [log](logs/step5/2026-11-29_20-45-08_bench_prec_bf16.log) |
+| step5 | `2026-11-29_20-47-57_bench_prec_bf16_all` | ok | [log](logs/step5/2026-11-29_20-47-57_bench_prec_bf16_all.log) |
+| step5 | `2026-11-29_20-50-22_bench_prec_bf16_fp32map` | ok | [log](logs/step5/2026-11-29_20-50-22_bench_prec_bf16_fp32map.log) |
+| step5 | `2026-11-29_21-09-04_bench_prec_trt_bf16` | ok | [log](logs/step5/2026-11-29_21-09-04_bench_prec_trt_bf16.log) |
+| step5 | `2026-11-29_21-09-57_bench_prec_trt_int8` | ok | [log](logs/step5/2026-11-29_21-09-57_bench_prec_trt_int8.log) |
+| step5 | `2026-11-29_21-12-34_sweep_batch_trt_fp16` | ok | [log](logs/step5/2026-11-29_21-12-34_sweep_batch_trt_fp16.log) |
 <!-- /report:runs -->
 
 </details>
@@ -572,7 +708,8 @@ src/rollout_engine/
   bench/            GPU calibration, rollout benchmarks, batch sweep, GPU monitor
   data/             ERA5 download, cache, normalization, climatology, loader
   models/           model interface, registry, checkpoints, ViT, persistence
-  engine/           rollout engine, precision modes, score files, accuracy check
+  engine/           rollout engine, number formats (16/8/4-bit, TensorRT), score files,
+                    accuracy check
   scoring.py        WeatherBench 2 RMSE / ACC
   training.py       training loop and validation against baselines
   report*.py        this page's tables, figures and animations, from saved results

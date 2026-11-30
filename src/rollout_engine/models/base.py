@@ -36,6 +36,13 @@ class StepModel(nn.Module):
         """Constructor arguments needed to rebuild this model (JSON-friendly)."""
         raise NotImplementedError
 
+    def delta(self, state: torch.Tensor) -> torch.Tensor:
+        """The change over one step: model(state) = state + delta(state).
+
+        Models that predict the change directly should override this, so the engine can
+        add the change to a full-precision state itself (see engine/numerics.py)."""
+        return self(state) - state
+
     def set_data_constants(self, static: torch.Tensor, residual_scale: torch.Tensor) -> None:
         """Optional: receive normalized static fields (S, H, W) and the per-channel typical
         6-hour change (C,) before training. Default: ignore them."""

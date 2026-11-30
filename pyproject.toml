@@ -34,6 +34,11 @@ dev = [
     "types-PyYAML==6.0.12.20261122",
     "pandas-stubs==3.1.0.261029",
 ]
+tensorrt = [  # Step 5: TensorRT engines (FP16, BF16, INT8)
+    "tensorrt-cu13==11.5.0.63",
+    "onnx==1.23.2",
+    "onnxscript==0.7.2",
+]
 
 [project.scripts]
 rollout-engine = "rollout_engine.cli:main"
@@ -65,5 +70,5 @@ module = ["rollout_engine.models.*", "test_models"]
 warn_return_any = false
 
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*", "pynvml"]  # no type information shipped
+module = ["pyarrow", "pyarrow.*", "pynvml", "tensorrt", "onnx", "onnx.*"]  # no type info shipped
 ignore_missing_imports = true

@@ -1,0 +1,85 @@
+{
+  "label": "BF16, PyTorch autocast",
+  "result_type": "Measured",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "gpu_uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+  "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7",
+  "throughput": {
+    "batch": 80,
+    "steps_per_rollout": 40,
+    "rollout_batch_s_median": 2.16774658203125,
+    "rollout_batch_s_min": 2.164145263671875,
+    "rollout_batch_s_max": 2.169587646484375,
+    "repeats": 10,
+    "model_steps_per_s": 1476.187311988053,
+    "model_steps_per_s_min": 1474.9346518382501,
+    "model_steps_per_s_max": 1478.6438108921602,
+    "rollouts_per_s": 36.90468279970132,
+    "ms_per_step": 54.19366455078125,
+    "peak_mem_gib": 0.30608654022216797,
+    "peak_reserved_gib": 0.400390625,
+    "gpu_util_mean_pct": 99.7,
+    "gpu_util_min_pct": 79,
+    "gpu_util_samples": 236,
+    "sample_period_s": 0.1
+  },
+  "latency_batch1": {
+    "batch": 1,
+    "steps_per_rollout": 40,
+    "rollout_batch_s_median": 0.3664691162109375,
+    "rollout_batch_s_min": 0.3442339782714844,
+    "rollout_batch_s_max": 0.38125054931640623,
+    "repeats": 10,
+    "model_steps_per_s": 109.14971611680433,
+    "model_steps_per_s_min": 104.91788161806248,
+    "model_steps_per_s_max": 116.20003406070944,
+    "rollouts_per_s": 2.728742902920108,
+    "ms_per_step": 9.161727905273438,
+    "peak_mem_gib": 0.030772686004638672,
+    "peak_reserved_gib": 0.40234375,
+    "gpu_util_mean_pct": 27.9,
+    "gpu_util_min_pct": 17,
+    "gpu_util_samples": 40,
+    "sample_period_s": 0.1
+  },
+  "scored_job": {
+    "starts": 64,
+    "members": 5,
+    "rollouts": 320,
+    "seconds_median": 9.261795551999967,
+    "seconds_min": 9.196218191000298,
+    "seconds_max": 9.309497715999896,
+    "rollouts_per_s": 34.55053593046546,
+    "model_steps_per_s": 1382.0214372186183,
+    "note": "includes host->GPU copies and per-step scoring; excludes Parquet writing"
+  },
+  "gpu_state_before": [
+    {
+      "index": "0",
+      "clocks.sm": "1425",
+      "clocks.mem": "7001",
+      "temperature.gpu": "64",
+      "power.draw": "27.56",
+      "enforced.power.limit": "80.00",
+      "power.max_limit": "115.00",
+      "pstate": "P0",
+      "utilization.gpu": "5",
+      "memory.used": "147"
+    }
+  ],
+  "gpu_state_after": [
+    {
+      "index": "0",
+      "clocks.sm": "1567",
+      "clocks.mem": "7001",
+      "temperature.gpu": "72",
+      "power.draw": "77.94",
+      "enforced.power.limit": "80.00",
+      "power.max_limit": "115.00",
+      "pstate": "P0",
+      "utilization.gpu": "92",
+      "memory.used": "579"
+    }
+  ],
+  "power_cap_warning": "WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power."
+}

@@ -15,11 +15,13 @@ from rollout_engine.bench.plots import plot_calibration
 from rollout_engine.data.commands import DEFAULT_DATA_CONFIG, cmd_data_check, cmd_data_prepare
 from rollout_engine.engine.commands import cmd_compare, cmd_rollout
 from rollout_engine.hardware import collect_hardware_report, format_report, gpu_state, slugify
+from rollout_engine.precision_study import cmd_precision
 from rollout_engine.report import cmd_report
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
 from rollout_engine.step5_commands import cmd_gate, cmd_sweep
 from rollout_engine.train_command import DEFAULT_TRAIN_CONFIG, cmd_train
+from rollout_engine.trt_command import cmd_trt_build
 from rollout_engine.viz_command import cmd_gif
 
 
@@ -164,6 +166,14 @@ def build_parser() -> argparse.ArgumentParser:
     sw.add_argument("--config", type=Path, required=True)
     sw.add_argument("--device", default="cuda")
 
+    pr = sub.add_parser("precision", help="precision study: drift of each number format vs FP32")
+    pr.add_argument("--config", type=Path, default=Path("configs/precision/study.yaml"))
+    pr.add_argument("--device", default="cuda")
+
+    tb = sub.add_parser("trt-build", help="build TensorRT engines (FP16, BF16, INT8)")
+    tb.add_argument("--config", type=Path, default=Path("configs/tensorrt/build.yaml"))
+    tb.add_argument("--device", default="cuda")
+
     ga = sub.add_parser("gate", help="accuracy gate: compare a rollout run with the FP32 reference")
     ga.add_argument("candidate", type=Path, help="results folder of the candidate rollout run")
     ga.add_argument("--reference", type=Path, default=None, help="default: the saved reference")
@@ -203,6 +213,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_bench(args.config, args.device, args.ladder)
         if args.command == "sweep":
             return cmd_sweep(args.config, args.device)
+        if args.command == "precision":
+            return cmd_precision(args.config, args.device)
+        if args.command == "trt-build":
+            return cmd_trt_build(args.config, args.device)
         if args.command == "gate":
             return cmd_gate(args.candidate, args.reference, args.config)
         if args.command == "gif":

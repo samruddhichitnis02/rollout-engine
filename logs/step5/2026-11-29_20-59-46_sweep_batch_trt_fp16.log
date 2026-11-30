@@ -1,0 +1,47 @@
+[run] 2026-11-29_20-59-46_sweep_batch_trt_fp16  step=step5  started=2026-11-29T20:59:46-08:00
+[run] log:     logs/step5/2026-11-29_20-59-46_sweep_batch_trt_fp16.log
+[run] results: results/step5/2026-11-29_20-59-46_sweep_batch_trt_fp16/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+batch sweep on NVIDIA GeForce RTX 3060 Laptop GPU: precision trt_fp16, 8 steps per rollout, 2 warmup + 5 timed repeats per batch size
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/2] model only (data already on the GPU):
+[11/29/2026-20:59:49] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch     1:      748 steps/s (684-842),    1.34 ms per batch step, peak 0.02 GiB, util 23.0 %
+[11/29/2026-20:59:49] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch     2:     1396 steps/s (1364-1423),    1.43 ms per batch step, peak 0.02 GiB, util 22.0 %
+[11/29/2026-20:59:50] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch     4:     2043 steps/s (2041-2051),    1.96 ms per batch step, peak 0.02 GiB, util 25.0 %
+[11/29/2026-20:59:50] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch     8:     2289 steps/s (2275-2307),    3.49 ms per batch step, peak 0.02 GiB, util 42.0 %
+[11/29/2026-20:59:50] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    16:     2471 steps/s (2457-2487),    6.47 ms per batch step, peak 0.02 GiB, util 59.0 %
+[11/29/2026-20:59:51] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    32:     2589 steps/s (2551-2592),   12.36 ms per batch step, peak 0.02 GiB, util 91.0 %
+[11/29/2026-20:59:52] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    64:     2625 steps/s (2212-2637),   24.38 ms per batch step, peak 0.03 GiB, util 99.7 %
+[11/29/2026-20:59:54] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch   128:     2295 steps/s (2232-2309),   55.78 ms per batch step, peak 0.04 GiB, util 99.9 %
+[11/29/2026-20:59:58] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch   256:     1965 steps/s (1964-1968),  130.30 ms per batch step, peak 0.06 GiB, util 100.0 %
+[11/29/2026-21:00:06] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch   512:     1834 steps/s (1832-1835),  279.19 ms per batch step, peak 0.10 GiB, util 100.0 %
+
+[2/2] whole job (128 starts x 5 members, copy + rollout + scoring):
+[11/29/2026-21:00:25] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch     5 (  1 starts x 5):      970 steps/s end to end (5.20-5.35 s per job)
+[11/29/2026-21:00:41] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    10 (  2 starts x 5):     1424 steps/s end to end (3.56-3.63 s per job)
+[11/29/2026-21:00:52] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    20 (  4 starts x 5):     1863 steps/s end to end (2.74-2.75 s per job)
+[11/29/2026-21:01:01] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    40 (  8 starts x 5):     2118 steps/s end to end (2.42-2.42 s per job)
+[11/29/2026-21:01:08] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch    80 ( 16 starts x 5):     2290 steps/s end to end (2.23-2.24 s per job)
+[11/29/2026-21:01:15] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch   160 ( 32 starts x 5):     1999 steps/s end to end (2.56-2.56 s per job)
+[11/29/2026-21:01:23] [TRT] [W] Using default stream in enqueueV3() may lead to performance issues due to additional calls to cudaStreamSynchronize() by TensorRT to ensure correct synchronization. Please use non-default stream instead.
+  batch   320 ( 64 starts x 5):     1817 steps/s end to end (2.79-2.84 s per job)
+
+batch sweep (trt_fp16) on NVIDIA GeForce RTX 3060 Laptop GPU: model only best 2625 steps/s at batch 64 (knee batch 32); chosen on whole job: batch 80 (2290 steps/s, >= 95 % of best 2290)
+[run] ok after 105.61 s

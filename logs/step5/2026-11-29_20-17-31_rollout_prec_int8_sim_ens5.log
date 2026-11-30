@@ -1,0 +1,32 @@
+[run] 2026-11-29_20-17-31_rollout_prec_int8_sim_ens5  step=step5  started=2026-11-29T20:17:31-08:00
+[run] log:     logs/step5/2026-11-29_20-17-31_rollout_prec_int8_sim_ens5.log
+[run] results: results/step5/2026-11-29_20-17-31_rollout_prec_int8_sim_ens5/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+model best.pt (sha256 57d543ed42010ca4...), precision int8_sim, deterministic True
+356 starts (2020-01-01T00:00:00.000000000 .. 2020-12-21T00:00:00.000000000) x 5 members = 1780 rollouts x 40 steps
+batch 0: starts 16/356  (10.1 s)
+batch 1: starts 32/356  (19.7 s)
+batch 2: starts 48/356  (29.3 s)
+batch 3: starts 64/356  (39.0 s)
+batch 4: starts 80/356  (48.6 s)
+batch 5: starts 96/356  (58.3 s)
+batch 6: starts 112/356  (68.0 s)
+batch 7: starts 128/356  (77.6 s)
+batch 8: starts 144/356  (87.3 s)
+batch 9: starts 160/356  (97.0 s)
+batch 10: starts 176/356  (106.6 s)
+batch 11: starts 192/356  (116.3 s)
+batch 12: starts 208/356  (125.9 s)
+batch 13: starts 224/356  (135.6 s)
+batch 14: starts 240/356  (145.2 s)
+batch 15: starts 256/356  (154.9 s)
+batch 16: starts 272/356  (164.6 s)
+batch 17: starts 288/356  (174.2 s)
+batch 18: starts 304/356  (183.9 s)
+batch 19: starts 320/356  (193.5 s)
+batch 20: starts 336/356  (203.2 s)
+batch 21: starts 352/356  (212.8 s)
+batch 22: starts 356/356  (215.5 s)
+
+prec_int8_sim_ens5: 356 starts x 5 members x 40 steps (int8_sim) in 215.5 s; model z500 RMSE day 1/5/10 = 179 / 709 / 938 m2/s2
+[run] ok after 219.13 s
