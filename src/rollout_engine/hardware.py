@@ -33,6 +33,8 @@ STATE_FIELDS = (
     "clocks.mem",
     "temperature.gpu",
     "power.draw",
+    "enforced.power.limit",
+    "power.max_limit",
     "pstate",
     "utilization.gpu",
     "memory.used",
@@ -194,3 +196,24 @@ def format_report(report: dict[str, Any]) -> str:
         f"RAM visible:        {host['ram_gib']} GiB",
     ]
     return "\n".join(lines)
+
+
+def power_cap_warning(state: list[dict[str, str | None]] | None = None) -> str | None:
+    """A warning if a GPU runs below its maximum power limit (e.g. a laptop on battery).
+
+    Results measured under a lowered cap are not comparable with results at the full cap,
+    so benchmarks print this and store the state in their result files.
+    """
+    for row in state if state is not None else gpu_state():
+        try:
+            enforced = float(row.get("enforced.power.limit") or "")
+            maximum = float(row.get("power.max_limit") or "")
+        except ValueError:
+            continue
+        if enforced < 0.95 * maximum:
+            return (
+                f"WARNING: GPU {row.get('index')} power limit is {enforced:.0f} W of "
+                f"{maximum:.0f} W max (laptop power management, e.g. Dynamic Boost off). "
+                "Speed numbers will be lower than at full power."
+            )
+    return None

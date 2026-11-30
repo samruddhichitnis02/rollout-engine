@@ -16,7 +16,7 @@ from rollout_engine.data.commands import resolve_config
 from rollout_engine.data.dataset import Era5Cache
 from rollout_engine.engine.commands import enable_determinism
 from rollout_engine.engine.rollout import load_rollout_data
-from rollout_engine.hardware import gpu_identity, gpu_state
+from rollout_engine.hardware import gpu_identity, gpu_state, power_cap_warning
 from rollout_engine.models import load_checkpoint
 from rollout_engine.runlog import find_repo_root, start_run
 from rollout_engine.training import sha256
@@ -33,7 +33,7 @@ def cmd_bench(config_path: Path, device_name: str, add_to_ladder: bool) -> int:
     if cfg.deterministic:
         enable_determinism()
     with start_run(
-        4, f"bench_{cfg.name}", config=cfg.to_dict() | {"config_file": str(path)}
+        cfg.log_step, f"bench_{cfg.name}", config=cfg.to_dict() | {"config_file": str(path)}
     ) as run:
         device = torch.device(device_name)
         if device.type != "cuda" or not torch.cuda.is_available():
@@ -53,6 +53,9 @@ def cmd_bench(config_path: Path, device_name: str, add_to_ladder: bool) -> int:
             f"deterministic {cfg.deterministic}, {cfg.steps} steps per rollout"
         )
         state_before = gpu_state()
+        power_warning = power_cap_warning(state_before)
+        if power_warning:
+            print(power_warning)
 
         print(f"\n[1/3] throughput: batch {cfg.batch_size}, {cfg.repeats} timed repeats ...")
         throughput = measure_rollout_loop(model, data.series, cfg.batch_size, cfg, device)
@@ -93,6 +96,7 @@ def cmd_bench(config_path: Path, device_name: str, add_to_ladder: bool) -> int:
             "scored_job": scored,
             "gpu_state_before": state_before,
             "gpu_state_after": state_after,
+            "power_cap_warning": power_warning,
         }
         run.save_json("bench", result)
         print(f"\nGPU state before: {state_before}\nGPU state after:  {state_after}")
@@ -117,7 +121,10 @@ def cmd_bench(config_path: Path, device_name: str, add_to_ladder: bool) -> int:
                 "scored_rollouts_per_s": round(scored["rollouts_per_s"], 3),
                 "peak_mem_gib": round(throughput.get("peak_mem_gib", float("nan")), 3),
                 "gpu_util_pct": throughput.get("gpu_util_mean_pct"),
-                "accuracy_vs_reference": cfg.accuracy,
+                "power_limit_w": (
+                    state_before[0].get("enforced.power.limit") if state_before else None
+                ),
+                "accuracy_vs_reference": cfg.accuracy_text(run.root),
                 "why": cfg.why,
                 "run_id": run.run_id,
                 "log": run.rel(run.log_path),

@@ -18,6 +18,7 @@ from rollout_engine.hardware import collect_hardware_report, format_report, gpu_
 from rollout_engine.report import cmd_report
 from rollout_engine.runlog import start_run
 from rollout_engine.seeding import set_seed
+from rollout_engine.step5_commands import cmd_gate, cmd_sweep
 from rollout_engine.train_command import DEFAULT_TRAIN_CONFIG, cmd_train
 from rollout_engine.viz_command import cmd_gif
 
@@ -159,6 +160,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--ladder", action="store_true", help="also add a row to results/perf/ladder.csv"
     )
 
+    sw = sub.add_parser("sweep", help="batch-size sweep: speed and memory vs batch (Step 5)")
+    sw.add_argument("--config", type=Path, required=True)
+    sw.add_argument("--device", default="cuda")
+
+    ga = sub.add_parser("gate", help="accuracy gate: compare a rollout run with the FP32 reference")
+    ga.add_argument("candidate", type=Path, help="results folder of the candidate rollout run")
+    ga.add_argument("--reference", type=Path, default=None, help="default: the saved reference")
+    ga.add_argument("--config", type=Path, default=Path("configs/gate.yaml"))
+
     gif = sub.add_parser("gif", help="animated truth/forecast/error GIF of one rollout")
     gif.add_argument(
         "--config", type=Path, default=Path("configs/rollout/reference_fp32_single.yaml")
@@ -191,6 +201,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_compare(args.run_a, args.run_b)
         if args.command == "bench":
             return cmd_bench(args.config, args.device, args.ladder)
+        if args.command == "sweep":
+            return cmd_sweep(args.config, args.device)
+        if args.command == "gate":
+            return cmd_gate(args.candidate, args.reference, args.config)
         if args.command == "gif":
             return cmd_gif(args.config, args.start, args.channels, args.device)
         if args.command == "report":

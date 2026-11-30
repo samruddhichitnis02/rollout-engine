@@ -54,7 +54,7 @@ def cmd_rollout(config_path: Path, device_name: str, save_reference: bool) -> in
     if cfg.deterministic:
         enable_determinism()
     with start_run(
-        3,
+        cfg.log_step,
         f"rollout_{cfg.name}",
         config=cfg.to_dict() | {"config_file": str(path)},
         seeds={"perturbation": cfg.seed},

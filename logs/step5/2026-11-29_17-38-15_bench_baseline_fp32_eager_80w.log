@@ -1,0 +1,20 @@
+[run] 2026-11-29_17-38-15_bench_baseline_fp32_eager_80w  step=step5  started=2026-11-29T17:38:15-08:00
+[run] log:     logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log
+[run] results: results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+Baseline at 80 W: FP32 eager on NVIDIA GeForce RTX 3060 Laptop GPU; precision fp32, deterministic True, 40 steps per rollout
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/3] throughput: batch 80, 10 timed repeats ...
+      472 model steps/s (range 471-476), 11.81 rollouts/s, peak mem 0.45 GiB, GPU util 99.9 %
+[2/3] latency: batch 1 ...
+      one 40-step rollout: 187.2 ms (range 183.4-200.5 ms), 4.68 ms per step, GPU util 58.7 %
+[3/3] scored job: 64 starts x 5 members ...
+      11.52 rollouts/s end to end (461 model steps/s)
+
+GPU state before: [{'index': '0', 'clocks.sm': '1425', 'clocks.mem': '7001', 'temperature.gpu': '51', 'power.draw': '25.31', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '0', 'memory.used': '147'}]
+GPU state after:  [{'index': '0', 'clocks.sm': '1335', 'clocks.mem': '7001', 'temperature.gpu': '70', 'power.draw': '77.82', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '98', 'memory.used': '807'}]
+added row 1 to results/perf/ladder.csv
+
+Baseline at 80 W: FP32 eager on NVIDIA GeForce RTX 3060 Laptop GPU: 472 model steps/s at batch 80 (11.81 rollouts/s), batch-1 rollout 187 ms, scored job 11.52 rollouts/s, peak mem 0.45 GiB, GPU util 99.9 %
+[run] ok after 212.99 s

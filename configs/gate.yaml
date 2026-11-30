@@ -1,0 +1,5 @@
+# Accuracy gate for every Step 5 speed-up. Fixed BEFORE any speed-up was measured.
+# A speed-up passes only if, for every channel and lead time (6 h .. 10 days), the
+# year-mean scores of the model forecast stay within these limits of the FP32 reference.
+max_rel_rmse: 0.005   # RMSE may change by at most 0.5 %
+max_abs_acc: 0.005    # ACC (0..1) may change by at most 0.005

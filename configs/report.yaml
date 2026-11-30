@@ -16,3 +16,9 @@ runs:
   reference_single: results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single
   gif: results/step3/2026-11-29_16-48-04_rollout_gif
   baseline_bench: results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager
+  baseline_bench_80w: results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w
+  batch_sweep: results/step5/2026-11-29_17-55-34_sweep_batch_fp32
+  job_batch10: results/step5/2026-11-29_17-44-40_rollout_batch10_fp32_ens5
+  job_batch80_80w: results/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w
+  gate_batch10: results/step5/2026-11-29_17-48-06_gate
+  gate_batch80_80w: results/step5/2026-11-29_17-51-14_gate

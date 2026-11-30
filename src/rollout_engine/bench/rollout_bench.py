@@ -13,6 +13,7 @@ Three measurements, all with warmup, CUDA-event timing and median + range over r
 from __future__ import annotations
 
 import csv
+import json
 import statistics
 import time
 from collections.abc import Callable
@@ -47,6 +48,7 @@ LADDER_COLUMNS = [
     "scored_rollouts_per_s",
     "peak_mem_gib",
     "gpu_util_pct",
+    "power_limit_w",
     "accuracy_vs_reference",
     "why",
     "run_id",
@@ -76,11 +78,24 @@ class BenchConfig:
     util_period_s: float
     accuracy: str
     why: str
+    log_step: int = 4  # logs/stepN/ folder (Step 5 rungs use 5)
+    accuracy_gate: Path | None = None  # gate run folder; its verdict fills the ladder column
+
+    def accuracy_text(self, root: Path) -> str:
+        """The ladder's accuracy column: the gate run's verdict if given, else `accuracy`."""
+        if self.accuracy_gate is None:
+            return self.accuracy
+        gate_dir = (
+            self.accuracy_gate if self.accuracy_gate.is_absolute() else root / self.accuracy_gate
+        )
+        with (gate_dir / "gate.json").open(encoding="utf-8") as f:
+            return str(json.load(f)["text"])
 
     def to_dict(self) -> dict[str, Any]:
         out = asdict(self)
         out["checkpoint"] = str(self.checkpoint)
         out["data_config"] = str(self.data_config)
+        out["accuracy_gate"] = str(self.accuracy_gate) if self.accuracy_gate else None
         return out
 
 
@@ -107,6 +122,8 @@ def parse_bench_config(raw: dict[str, Any]) -> BenchConfig:
         util_period_s=float(raw["util_period_s"]),
         accuracy=str(raw.get("accuracy", "")),
         why=str(raw.get("why", "")),
+        log_step=int(raw.get("step", 4)),
+        accuracy_gate=Path(raw["accuracy_gate"]) if raw.get("accuracy_gate") else None,
     )
     if cfg.precision not in PRECISIONS:
         raise ValueError(f"precision must be one of {PRECISIONS}")
@@ -230,6 +247,8 @@ def append_ladder_row(root: Path, row: dict[str, Any]) -> tuple[Path, int]:
     path = root / LADDER_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     existing = list(csv.DictReader(path.open(encoding="utf-8"))) if path.exists() else []
+    if existing and list(existing[0]) != LADDER_COLUMNS:
+        raise ValueError(f"{path} has different columns than LADDER_COLUMNS; migrate it first")
     number = len(existing)  # row 0 = baseline
     with path.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=LADDER_COLUMNS, lineterminator="\n")

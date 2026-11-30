@@ -21,6 +21,7 @@ import pandas as pd
 import yaml
 from matplotlib.figure import Figure
 
+from rollout_engine.report_step5 import busy_from, step5_parts
 from rollout_engine.runlog import Run, find_repo_root, start_run
 
 COLORS = {"model": "#257de0", "persistence": "#f47230", "climatology": "#00b894"}
@@ -418,7 +419,13 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         ]
         return float(row["rmse"].iloc[0])
 
-    blocks: dict[str, str] = {}
+    s5_blocks, s5_figures = step5_parts(src, md_table, src.figures_dir)
+    best_job = max(
+        (p for p in src.json("batch_sweep", "sweep.json")["job_points"] if p["status"] == "ok"),
+        key=lambda p: p["model_steps_per_s"],
+    )
+    busy = busy_from(src.json("batch_sweep", "sweep.json")["points"])
+    blocks: dict[str, str] = dict(s5_blocks)
     measured = f"Measured ({gpu_short})"
     tp, lat = bench["throughput"], bench["latency_batch1"]
     # ---- headline (plain-language, every number from a results file)
@@ -458,6 +465,11 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 f"**{lat['gpu_util_mean_pct']:.0f} %** (the rest is spent waiting for Python)",
             ],
             ["GPU memory used", f"**{tp['peak_mem_gib']:.2f} GB** of 6 GB"],
+            [
+                "Fastest batch size for the real job (speed-up 1)",
+                f"**{best_job['batch']}** forecasts at a time; bigger batches are not faster "
+                "in FP32",
+            ],
         ],
     )
     blocks["takeaways"] = (
@@ -466,10 +478,11 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         f"2. **The small model is useful for about {hz_model:.0f} days** (z500 stays at "
         f"ACC ≥ 0.6), against {hz_pers:.1f} days for a 'no change' forecast; "
         f"{cross_text}, 'typical weather for the date' becomes the better guess.\n"
-        f"3. **The GPU mostly waits when forecasts run one at a time:** "
-        f"{lat['gpu_util_mean_pct']:.0f} % working at batch 1 vs "
-        f"{tp['gpu_util_mean_pct']:.1f} % at batch 80, and only {tp['peak_mem_gib']:.2f} GB "
-        "of 6 GB memory is used. That is where the speed-ups will come from."
+        f"3. **Running more forecasts at once stops helping early.** The GPU works "
+        f"{lat['gpu_util_mean_pct']:.0f} % of the time at batch 1 and "
+        f"{tp['gpu_util_mean_pct']:.1f} % at batch 80; from batch {busy['batch']} up it is "
+        f"busy at least {busy['gpu_util_mean_pct']:.1f} % of the time, so in FP32 the limit is "
+        "the speed of the math itself, not the batch size."
     )
 
     # ---- step 0
@@ -736,6 +749,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                     "Scored job rollouts/s",
                     "Peak mem GiB",
                     "GPU util %",
+                    "GPU power limit, W",
                     "Accuracy",
                     "Evidence",
                 ],
@@ -749,6 +763,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                         r["scored_rollouts_per_s"],
                         r["peak_mem_gib"],
                         r["gpu_util_pct"],
+                        r["power_limit_w"],
                         r["accuracy_vs_reference"],
                         f"[log]({r['log']})",
                     ]
@@ -848,6 +863,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         ("training_curve.png", src.runs["train"] / "training_curve.png"),
         ("val_rmse_vs_lead.png", src.runs["train"] / "val_rmse_vs_lead.png"),
         ("reference_scores_vs_lead.png", src.runs["reference_ens5"] / "scores_vs_lead.png"),
+        *s5_figures,
     ]
     return blocks, figures
 
@@ -859,7 +875,8 @@ def write_report(src: Sources, run: Run) -> list[str]:
         if isinstance(item, Path):
             target = src.figures_dir / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(item, target)
+            if item.resolve() != target.resolve():  # some figures are written in place
+                shutil.copyfile(item, target)
             run.outputs.append(run.rel(target))
         else:
             target = run.save_figure(name, item, directory=src.figures_dir)

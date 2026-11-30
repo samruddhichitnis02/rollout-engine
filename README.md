@@ -23,8 +23,8 @@ weather and checking every forecast against what actually happened.
 > [The data](#4-the-data) · [The model](#5-the-model) ·
 > [How good are the forecasts](#6-how-good-are-the-forecasts) ·
 > [How fast is it](#7-how-fast-is-it-before-any-speed-ups) ·
-> [Why this matters for LLMs](#8-why-this-matters-for-llm-inference) ·
-> [Limits](#9-limits) · [Reproduce](#10-how-to-reproduce)
+> [Speed-up 1: batch size](#8-speed-up-1-how-many-forecasts-at-once) ·
+> [Reproduce](#9-how-to-reproduce)
 
 Every number on this page is read from a saved results file by `rollout-engine report` and
 links to the log of the run that produced it. Nothing is typed in by hand.
@@ -43,6 +43,7 @@ links to the log of the run that produced it. Nothing is typed in by hand.
 | Time for a forecast run on its own | **216 ms** for 40 steps |
 | GPU working time, forecasts run one at a time | **53 %** (the rest is spent waiting for Python) |
 | GPU memory used | **0.45 GB** of 6 GB |
+| Fastest batch size for the real job (speed-up 1) | **80** forecasts at a time; bigger batches are not faster in FP32 |
 <!-- /report:headline -->
 
 **Three things to remember**
@@ -50,7 +51,7 @@ links to the log of the run that produced it. Nothing is typed in by hand.
 <!-- report:takeaways -->
 1. **The engine is correct and repeatable.** 213,600 scores, computed twice, match to the last bit.
 2. **The small model is useful for about 5 days** (z500 stays at ACC ≥ 0.6), against 1.5 days for a 'no change' forecast; after about 6 days, 'typical weather for the date' becomes the better guess.
-3. **The GPU mostly waits when forecasts run one at a time:** 53 % working at batch 1 vs 99.9 % at batch 80, and only 0.45 GB of 6 GB memory is used. That is where the speed-ups will come from.
+3. **Running more forecasts at once stops helping early.** The GPU works 53 % of the time at batch 1 and 99.9 % at batch 80; from batch 16 up it is busy at least 99.6 % of the time, so in FP32 the limit is the speed of the math itself, not the batch size.
 <!-- /report:takeaways -->
 
 <!-- report:gif -->
@@ -68,10 +69,8 @@ flowchart LR
     A["0 · Set up<br/>measure the GPU"] --> B["1 · Data<br/>42 years of ERA5"]
     B --> C["2 · Train<br/>a small ViT"]
     C --> D["3 · Rollouts<br/>score 1,780 forecasts"]
-    D --> E["4 · Speed<br/>before any speed-ups"]
-    E --> F["Next: speed-ups<br/>one change at a time"]
-    style E fill:#d5e8d4,stroke:#2ca02c
-    style F fill:#eeeeee,stroke:#999999,stroke-dasharray: 5 5
+    D --> E["4 · Speed<br/>the starting line"]
+    E --> F["5 · Speed-ups<br/>one change at a time"]
 ```
 
 | Step | What happened | Where |
@@ -81,6 +80,7 @@ flowchart LR
 | 2 | Wrote a plug-in model interface and trained a small Vision Transformer to predict the weather 6 hours ahead | [`models/`](src/rollout_engine/models), [`training.py`](src/rollout_engine/training.py) |
 | 3 | Built the rollout engine: 10-day forecasts from every day of 2020, scored at every step, with ensembles | [`engine/`](src/rollout_engine/engine) |
 | 4 | Measured speed, latency, memory and GPU usage with a careful benchmark | [`bench/rollout_bench.py`](src/rollout_engine/bench/rollout_bench.py) |
+| 5 | Speed-ups, one change at a time, each checked against the FP32 forecasts. Speed-up 1: batch size | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py) |
 
 ![Wall time per stage](docs/figures/pipeline_times.png)
 
@@ -374,9 +374,10 @@ the cost of scoring. With one forecast at a time the GPU waits almost half the t
 each step is many small operations launched one by one from Python.*
 
 <!-- report:ladder -->
-| Row | Change | Model steps/s (range) | Rollouts/s | Batch-1 latency, ms (range) | Scored job rollouts/s | Peak mem GiB | GPU util % | Accuracy | Evidence |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | Baseline: FP32 eager | 543.0 (538.7-548.5) | 13.574 | 215.7 (180.2-240.0) | 13.0 | 0.454 | 99.9 | is the reference (Step 3) | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) |
+| Row | Change | Model steps/s (range) | Rollouts/s | Batch-1 latency, ms (range) | Scored job rollouts/s | Peak mem GiB | GPU util % | GPU power limit, W | Accuracy | Evidence |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | Baseline: FP32 eager | 543.0 (538.7-548.5) | 13.574 | 215.7 (180.2-240.0) | 13.0 | 0.454 | 99.9 | >=103 (Dynamic Boost active; drew 103 W) | is the reference (Step 3) | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) |
+| 1 | Baseline at 80 W: FP32 eager | 472.3 (471.0-476.4) | 11.806 | 187.2 (183.4-200.5) | 11.518 | 0.454 | 99.9 | 80.00 | is the reference (Step 3) | [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) |
 
 Measured (RTX 3060 Laptop GPU); batch = rollouts per batch; one rollout = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
 <!-- /report:ladder -->
@@ -394,23 +395,106 @@ Measured (RTX 3060 Laptop GPU); batch = rollouts per batch; one rollout = 40 ste
 
 </details>
 
-**What this tells us.** The GPU is nowhere near its limits: memory use is a fraction of the
-6 GB, and at small batch the GPU is idle half the time. Larger batches, 16-bit math, kernel
-fusion (`torch.compile`), CUDA graphs and TensorRT are the next steps, each added on its own
-so that its effect can be measured.
+**What this tells us.** With one forecast at a time the GPU waits for Python between small
+operations. With many forecasts at a time it is always busy, and it uses only a small part
+of its memory.
 
 ---
 
-## 8. Limits
+## 8. Speed-up 1: how many forecasts at once
 
-- All measurements come from a laptop GPU (RTX 3060 Laptop, 6 GB) that slows down when hot;
-  the temperature is recorded with each run. Other GPUs are measured or estimated later.
-- The model is small and the grid is coarse (64 × 32). "Typical weather" beats it at the
-  longest leads and for the 10 m winds.
-- The ensemble uses simple random noise on the starting state; it tests the cost of
-  ensembles, not a calibrated probabilistic forecast.
-- The model is trained on 6-hour steps only, which limits long-range skill.
-- Speed numbers so far are for plain FP32 PyTorch; the speed-ups come next.
+**The question.** The GPU can run many forecasts side by side (the *batch size*). Does running
+more of them at once make the job faster?
+
+**How it was tested.** The batch size was doubled step by step (1, 2, 4, … 512) and timed in
+two ways:
+
+```mermaid
+flowchart LR
+    subgraph J["Whole job (what really runs)"]
+        direction LR
+        A["Load start dates<br/>+ ensemble noise"] --> B["Copy to GPU"]
+        B --> M["Model: 6 h step<br/>× 40"]
+        M --> S["Score every step<br/>vs real weather"]
+    end
+    subgraph O["Model only"]
+        M2["Model: 6 h step<br/>× 40"]
+    end
+```
+
+- **Model only:** the starting maps are already in GPU memory; only the model's steps are timed.
+- **Whole job:** everything the real 2020 run does for each batch, all timed.
+
+![Batch size sweep, animated](docs/figures/batch_sweep.gif)
+
+*The batch size grows frame by frame. Blue: model only. Orange: the whole job.*
+
+![Batch size sweep](docs/figures/batch_sweep.png)
+
+*Left: speed for each batch size. Middle: the full 2020 job (1,780 ten-day forecasts) with
+small and large batches. Right: GPU memory used.*
+
+**What we found**
+
+<!-- report:batch_findings -->
+1. **Batch 80 was already the fastest for the real job** (457 steps/s). Going bigger does not help: from batch 16 up the GPU is busy at least 99.6 % of the time, so in FP32 the limit is the speed of the math itself.
+2. **Small batches make the real job slower.** Batch 10 took 188 s for all of 2020, batch 80 took 157 s: batch 10 is 20 % slower. Copying and scoring run once per batch, so more batches means more of that work. The model alone does not show this.
+3. **Batch size does not change the forecasts.** Both runs pass the accuracy check below.
+4. **The batch size is picked by a rule, not by hand:** the smallest batch within 95 % of the best speed of the whole job. On a bigger GPU the same command picks a bigger batch. Model alone, best: batch 64 (480 steps/s).
+<!-- /report:batch_findings -->
+
+**Accuracy check.** Every speed-up must give the same forecasts as the FP32 reference.
+
+<!-- report:gate_batch -->
+| Full 2020 job (1,780 forecasts, FP32) | Time at 80 W | Same bits as reference | Largest RMSE change | Largest ACC change | Accuracy check |
+|---|---|---|---|---|---|
+| Batch 10 | 188.4 s | no | 5e-06 % | 6e-08 | **PASS** |
+| Batch 80 (same as reference) | 157.1 s | yes | 0 % | 0 | **PASS** |
+
+Accuracy check: every channel at every lead time (6 h to 10 days) must stay within 0.5 % RMSE and 0.005 ACC of the FP32 reference. Evidence: [log](logs/step5/2026-11-29_17-48-06_gate.log) · [manifest](results/step5/2026-11-29_17-48-06_gate/manifest.json) · [gate.json](results/step5/2026-11-29_17-48-06_gate/gate.json) · [log](logs/step5/2026-11-29_17-51-14_gate.log) · [manifest](results/step5/2026-11-29_17-51-14_gate/manifest.json) · [gate.json](results/step5/2026-11-29_17-51-14_gate/gate.json)
+<!-- /report:gate_batch -->
+
+![Same code, two power limits](docs/figures/power_limit.png)
+
+<!-- report:power -->
+*Same code and settings, 13 % slower: the laptop gave the GPU less power in Step 5 (its 80 W base limit) than in Step 4 (boosted). Every Step 5 number is measured at 80 W and compared with the 80 W baseline.* [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) · [manifest](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/manifest.json) · [bench.json](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/bench.json)
+<!-- /report:power -->
+
+<details>
+<summary><b>All sweep numbers (click to open)</b></summary>
+
+<!-- report:batch_tables -->
+**Model only** (8 steps per forecast, data already on the GPU, median of 5 timed runs):
+
+| Batch | Steps/s | Range | ms per step | GPU busy | Peak memory GB |
+|---|---|---|---|---|---|
+| 1 | 193 | 148–199 | 5.2 | 32.0 % | 0.02 |
+| 2 | 361 | 340–382 | 5.5 | 65.3 % | 0.03 |
+| 4 | 430 | 397–432 | 9.3 | 96.6 % | 0.04 |
+| 8 | 462 | 415–464 | 17.3 | 99.0 % | 0.06 |
+| 16 | 470 | 461–478 | 34.0 | 99.6 % | 0.11 |
+| 32 | 479 | 476–480 | 66.8 | 99.9 % | 0.19 |
+| 64 | 480 | 480–481 | 133.3 | 100.0 % | 0.37 |
+| 128 | 465 | 465–467 | 275.1 | 100.0 % | 0.72 |
+| 256 | 466 | 463–466 | 549.8 | 100.0 % | 1.41 |
+| 512 | 453 | 452–454 | 1129.3 | 100.0 % | 2.81 |
+
+**Whole job** (128 start dates × 5 ensemble copies, data copy + model + scoring, median of 2 timed runs):
+
+| Batch | Starts × copies | Steps/s | Seconds per job |
+|---|---|---|---|
+| 5 | 1 × 5 | 340 | 15.06 |
+| 10 | 2 × 5 | 397 | 12.91 |
+| 20 | 4 × 5 | 427 | 12.00 |
+| 40 | 8 × 5 | 450 | 11.38 |
+| 80 | 16 × 5 | **457** | 11.21 |
+| 160 | 32 × 5 | 446 | 11.48 |
+| 320 | 64 × 5 | 452 | 11.32 |
+
+Evidence: [log](logs/step5/2026-11-29_17-55-34_sweep_batch_fp32.log) · [manifest](results/step5/2026-11-29_17-55-34_sweep_batch_fp32/manifest.json) · [sweep.json](results/step5/2026-11-29_17-55-34_sweep_batch_fp32/sweep.json)
+<!-- /report:batch_tables -->
+
+</details>
 
 ---
 
@@ -427,6 +511,11 @@ rollout-engine rollout --config configs/rollout/reference_fp32_single.yaml --sav
 rollout-engine compare <results/step3/run-A> <results/step3/run-B>         # step 3
 rollout-engine gif
 rollout-engine bench --config configs/bench/baseline_fp32.yaml --ladder    # step 4
+rollout-engine bench --config configs/bench/step5_00_baseline_80w.yaml --ladder
+rollout-engine sweep --config configs/sweep/batch_fp32.yaml                # speed-up 1
+rollout-engine rollout --config configs/rollout/step5_01_batch10_fp32_ens5.yaml
+rollout-engine rollout --config configs/rollout/step5_00_batch80_fp32_ens5.yaml
+rollout-engine gate <results/step5/run>                                    # accuracy check
 rollout-engine report                                                      # rebuild this page
 ```
 
@@ -456,6 +545,12 @@ Exact package versions: [`requirements-lock.txt`](requirements-lock.txt).
 | step3 | `2026-11-29_13-56-23_rollout_reference_fp32_single` | ok | [log](logs/step3/2026-11-29_13-56-23_rollout_reference_fp32_single.log) |
 | step3 | `2026-11-29_16-48-04_rollout_gif` | ok | [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) |
 | step4 | `2026-11-29_14-08-48_bench_baseline_fp32_eager` | ok | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) |
+| step5 | `2026-11-29_17-38-15_bench_baseline_fp32_eager_80w` | ok | [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) |
+| step5 | `2026-11-29_17-55-34_sweep_batch_fp32` | ok | [log](logs/step5/2026-11-29_17-55-34_sweep_batch_fp32.log) |
+| step5 | `2026-11-29_17-44-40_rollout_batch10_fp32_ens5` | ok | [log](logs/step5/2026-11-29_17-44-40_rollout_batch10_fp32_ens5.log) |
+| step5 | `2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w` | ok | [log](logs/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w.log) |
+| step5 | `2026-11-29_17-48-06_gate` | ok | [log](logs/step5/2026-11-29_17-48-06_gate.log) |
+| step5 | `2026-11-29_17-51-14_gate` | ok | [log](logs/step5/2026-11-29_17-51-14_gate.log) |
 <!-- /report:runs -->
 
 </details>
@@ -466,13 +561,13 @@ Exact package versions: [`requirements-lock.txt`](requirements-lock.txt).
 configs/            data, training, rollout, benchmark and report settings (YAML)
 src/rollout_engine/
   runlog.py         run logger: log capture, manifests, RUN_LOG.md
-  bench/            GPU calibration, rollout benchmarks, GPU monitor
+  bench/            GPU calibration, rollout benchmarks, batch sweep, GPU monitor
   data/             ERA5 download, cache, normalization, climatology, loader
   models/           model interface, registry, checkpoints, ViT, persistence
-  engine/           rollout engine, precision modes, score files, comparison
+  engine/           rollout engine, precision modes, score files, accuracy check
   scoring.py        WeatherBench 2 RMSE / ACC
   training.py       training loop and validation against baselines
-  report.py         this page's tables and figures, from saved results
+  report*.py        this page's tables, figures and animations, from saved results
 tests/              unit and integration tests (fake data, no network)
 logs/ results/      every run's log, results and manifest
 docs/figures/       the figures on this page

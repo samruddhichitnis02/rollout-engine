@@ -29,6 +29,7 @@ class RolloutConfig:
     precision: str
     deterministic: bool
     baselines: bool  # also score persistence and climatology
+    log_step: int = 3  # logs/stepN/ folder for runs of this config (Step 5 rungs use 5)
 
     def to_dict(self) -> dict[str, Any]:
         out = asdict(self)
@@ -57,6 +58,7 @@ def parse_rollout_config(raw: dict[str, Any]) -> RolloutConfig:
         precision=str(raw["precision"]),
         deterministic=bool(raw.get("deterministic", False)),
         baselines=bool(raw.get("baselines", True)),
+        log_step=int(raw.get("step", 3)),
     )
     if cfg.precision not in PRECISIONS:
         raise ValueError(f"precision must be one of {PRECISIONS}")

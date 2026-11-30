@@ -1,0 +1,19 @@
+[run] 2026-11-29_17-20-24_sweep_batch_fp32  step=step5  started=2026-11-29T17:20:24-08:00
+[run] log:     logs/step5/2026-11-29_17-20-24_sweep_batch_fp32.log
+[run] results: results/step5/2026-11-29_17-20-24_sweep_batch_fp32/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+batch sweep on NVIDIA GeForce RTX 3060 Laptop GPU: precision fp32, 8 steps per rollout, 2 warmup + 5 timed repeats per batch size
+  batch     1:      146 steps/s (140-184),    6.86 ms per batch step, peak 0.02 GiB, util 30.0 %
+  batch     2:      239 steps/s (228-308),    8.38 ms per batch step, peak 0.03 GiB, util 61.0 %
+  batch     4:      424 steps/s (407-427),    9.44 ms per batch step, peak 0.04 GiB, util 88.8 %
+  batch     8:      464 steps/s (426-467),   17.26 ms per batch step, peak 0.06 GiB, util 99.0 %
+  batch    16:      472 steps/s (457-477),   33.93 ms per batch step, peak 0.11 GiB, util 99.4 %
+  batch    32:      480 steps/s (479-481),   66.64 ms per batch step, peak 0.19 GiB, util 99.9 %
+  batch    64:      481 steps/s (481-482),  132.93 ms per batch step, peak 0.37 GiB, util 99.9 %
+  batch   128:      470 steps/s (466-471),  272.06 ms per batch step, peak 0.72 GiB, util 100.0 %
+  batch   256:      463 steps/s (460-465),  553.32 ms per batch step, peak 1.41 GiB, util 100.0 %
+  batch   512:      452 steps/s (451-452), 1132.79 ms per batch step, peak 2.81 GiB, util 100.0 %
+  batch  1024: skipped (predicted 7.64 GiB)
+
+batch sweep (fp32) on NVIDIA GeForce RTX 3060 Laptop GPU: best 481 steps/s at batch 64; chosen batch 8 (464 steps/s, >= 95 % of best); last point: skipped: predicted memory over limit
+[run] ok after 147.78 s

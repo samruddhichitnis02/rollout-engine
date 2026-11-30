@@ -18,3 +18,18 @@ def test_update_blocks_replaces_only_the_marked_body() -> None:
     assert update_blocks(new, {"t": "new | table"}) == new  # idempotent
     with pytest.raises(ValueError, match="no block"):
         update_blocks(text, {"missing": "x"})
+
+
+def test_busy_from_needs_every_larger_batch_busy() -> None:
+    from rollout_engine.report_step5 import busy_from
+
+    points = [
+        {"batch": 1, "status": "ok", "gpu_util_mean_pct": 30.0},
+        {"batch": 2, "status": "ok", "gpu_util_mean_pct": 99.6},
+        {"batch": 4, "status": "ok", "gpu_util_mean_pct": 98.0},
+        {"batch": 8, "status": "ok", "gpu_util_mean_pct": 99.9},
+        {"batch": 16, "status": "ok", "gpu_util_mean_pct": 100.0},
+        {"batch": 32, "status": "out of memory"},
+    ]
+    busy = busy_from(points)
+    assert busy["batch"] == 8 and busy["gpu_util_mean_pct"] == 99.9
