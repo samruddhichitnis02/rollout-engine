@@ -188,6 +188,146 @@ def tiles_chart(tiles: list[tuple[str, str, str]], title: str) -> Figure:
     return fig
 
 
+def timeline_chart(splits: dict[str, Any], cache_gib: float, title: str) -> Figure:
+    """Train / val / test years as a horizontal timeline, with snapshot counts printed."""
+    fig = Figure(figsize=(12, 2.4))
+    ax = fig.subplots()
+    colors = {"train": COLORS["model"], "val": COLORS["persistence"], "test": COLORS["climatology"]}
+    for name, s in splits.items():
+        first, last = s["years"]
+        ax.barh(
+            0,
+            last + 1 - first,
+            left=first,
+            height=1.0,
+            color=colors[name],
+            edgecolor="white",
+            linewidth=2,
+        )
+        label = f"{name}\n{first}–{last}\n{s['shape'][0]:,} snapshots"
+        x = (first + last + 1) / 2
+        if name == "train":
+            ax.text(x, 0, label, ha="center", va="center", fontsize=8, color="white", weight="bold")
+        else:  # narrow bars: label above the bar, with a leader line
+            ax.annotate(
+                label,
+                xy=(x, 0.3),
+                xytext=(x + (-1.5 if name == "val" else 2.5), 0.95),
+                ha="center",
+                va="bottom",
+                fontsize=8.5,
+                color=colors[name],
+                weight="bold",
+                arrowprops={"arrowstyle": "-", "color": colors[name]},
+            )
+    ax.set_ylim(-0.6, 2.0)
+    ax.set_xlim(1978.5, 2024.5)
+    ax.set_yticks([])
+    ax.set_xlabel("year", color=TEXT_MUTED, fontsize=9)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(colors=TEXT_MUTED, labelsize=8)
+    ax.set_title(
+        f"{title}   (local cache {cache_gib:.2f} GiB)", fontsize=11, color=TEXT, loc="left"
+    )
+    fig.tight_layout()
+    return fig
+
+
+def pipeline_chart(stages: list[tuple[str, float]], title: str) -> Figure:
+    """Wall time of each pipeline stage, horizontal bars with the minutes printed."""
+    fig = Figure(figsize=(10, 0.55 * len(stages) + 1.2))
+    ax = fig.subplots()
+    ys = list(range(len(stages)))[::-1]
+    values = [s / 60 for _, s in stages]
+    bars = ax.barh(ys, values, color=COLORS["model"], height=0.6)
+    ax.bar_label(bars, labels=[f"{v:.1f} min" for v in values], padding=4, fontsize=9, color=TEXT)
+    ax.set_yticks(ys, [name for name, _ in stages])
+    ax.set_xlim(0, max(values) * 1.2)
+    ax.set_xlabel("wall time (minutes)", color=TEXT_MUTED, fontsize=9)
+    ax.set_title(title, fontsize=11, color=TEXT, loc="left")
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(colors=TEXT_MUTED, labelsize=9)
+    fig.tight_layout()
+    return fig
+
+
+def improvement_chart(summary: pd.DataFrame, title: str) -> Figure:
+    """How much lower the model's RMSE is than each baseline (%), per channel and lead."""
+    fig = Figure(figsize=(12, 4.2))
+    axes = fig.subplots(1, 2)
+    width = 0.16
+    for ax, baseline in zip(axes, ("persistence", "climatology"), strict=True):
+        for j, channel in enumerate(CHANNEL_ORDER):
+            values = []
+            for lead in LEADS:
+                pick = summary[(summary["channel"] == channel) & (summary["lead_step"] == lead)]
+                model = float(pick[pick["forecast"] == "model"]["rmse"].iloc[0])
+                base = float(pick[pick["forecast"] == baseline]["rmse"].iloc[0])
+                values.append(100 * (1 - model / base))
+            xs = [i + (j - 2) * width for i in range(len(LEADS))]
+            bars = ax.bar(
+                xs,
+                values,
+                width=width * 0.92,
+                label=channel,
+                color=["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"][j],
+            )
+            ax.bar_label(
+                bars, labels=[f"{v:+.0f}" for v in values], fontsize=6.5, color=TEXT, padding=2
+            )
+        ax.axhline(0, color=TEXT_MUTED, linewidth=1)
+        ax.set_xticks(range(len(LEADS)), list(LEADS.values()))
+        ax.set_ylabel("RMSE reduction vs baseline (%)", color=TEXT_MUTED, fontsize=8)
+        ax.set_title(
+            f"model vs {baseline}  (above 0 = model better)", fontsize=10, color=TEXT, loc="left"
+        )
+        _style(ax)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=5, frameon=False, fontsize=9)
+    fig.suptitle(title, fontsize=11, color=TEXT, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    return fig
+
+
+def horizon_chart(summary: pd.DataFrame, title: str) -> Figure:
+    """Useful-forecast horizon: lead (days) at which ACC drops below 0.6, per channel."""
+    fig = Figure(figsize=(8, 3.4))
+    ax = fig.subplots()
+    names, days = [], []
+    for channel in CHANNEL_ORDER:
+        for forecast in ("model", "persistence"):
+            rows = summary[(summary["channel"] == channel) & (summary["forecast"] == forecast)]
+            rows = rows.sort_values("lead_step")
+            below = rows[rows["acc"] < 0.6]
+            horizon = (
+                float(below["lead_hours"].iloc[0]) / 24
+                if len(below)
+                else float(rows["lead_hours"].max()) / 24
+            )
+            names.append(f"{channel} ({forecast})")
+            days.append(horizon)
+    colors = [COLORS["model"] if "(model)" in n else COLORS["persistence"] for n in names]
+    ys = list(range(len(names)))[::-1]
+    bars = ax.barh(ys, days, color=colors, height=0.7)
+    ax.bar_label(bars, labels=[f"{d:.1f} d" for d in days], padding=3, fontsize=8, color=TEXT)
+    ax.set_yticks(ys, names, fontsize=8)
+    ax.set_xlabel("lead time until ACC < 0.6 (days)", color=TEXT_MUTED, fontsize=9)
+    ax.set_xlim(0, max(days) * 1.2)
+    ax.set_title(title, fontsize=11, color=TEXT, loc="left")
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(colors=TEXT_MUTED)
+    fig.tight_layout()
+    return fig
+
+
 # --------------------------------------------------------------------------- sections
 
 
@@ -657,7 +797,28 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
             "batch 80 / batch 1 (NVML, kernel-busy time)",
         ),
     ]
+    stages = [
+        (
+            "Step 1: download + cache 42 years",
+            src.json("data_prepare", "manifest.json")["duration_s"],
+        ),
+        ("Step 2: train the ViT (10 epochs)", src.json("train", "manifest.json")["duration_s"]),
+        ("Step 3: reference rollouts, 1,780 × 40 steps", ens_info["seconds"]),
+        ("Step 3: single-forecast rollouts, 356 × 40 steps", single_info["seconds"]),
+        ("Step 4: baseline benchmark", src.json("baseline_bench", "manifest.json")["duration_s"]),
+    ]
     figures: list[tuple[str, Figure | Path]] = [
+        (
+            "data_timeline",
+            timeline_chart(
+                data_check["splits"],
+                prep["cache_bytes"] / 2**30,
+                "ERA5 64×32, 6-hourly: train / validation / test split",
+            ),
+        ),
+        ("pipeline_times", pipeline_chart(stages, f"Wall time per stage, measured on {gpu}")),
+        ("improvement_2020", improvement_chart(ens, "Test year 2020: model RMSE vs baselines")),
+        ("horizon_2020", horizon_chart(ens, "Test year 2020: useful-forecast horizon (ACC ≥ 0.6)")),
         ("baseline_perf", tiles_chart(tiles, f"Step 4 baseline, measured on {gpu}")),
         (
             "skill_2020",

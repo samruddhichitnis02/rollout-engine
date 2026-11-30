@@ -46,3 +46,7 @@ log file, even from a failed or wrong run.
 | 2026-11-29 16:16:43 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-16-43_readme.log) | rebuilt README tables and 8 figures from 11 saved runs (no new measurements) |
 | 2026-11-29 16:19:00 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-19-00_readme.log) | rebuilt README tables and 8 figures from 11 saved runs (no new measurements) |
 | 2026-11-29 16:19:57 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-19-57_readme.log) | rebuilt README tables and 8 figures from 11 saved runs (no new measurements) |
+| 2026-11-29 16:28:48 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-28-48_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
+| 2026-11-29 16:29:22 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-29-22_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
+| 2026-11-29 16:30:27 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-30-27_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
+| 2026-11-29 16:30:59 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-30-59_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
