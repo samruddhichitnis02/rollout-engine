@@ -66,15 +66,20 @@ def power_chart(boost: dict[str, Any], capped: dict[str, Any], title: str) -> Fi
     vals = [boost["throughput"]["model_steps_per_s"], capped["throughput"]["model_steps_per_s"]]
     after_b, after_c = boost["gpu_state_after"][0], capped["gpu_state_after"][0]
     labels = [
-        f"Step 4\nGPU drew {float(after_b['power.draw']):.0f} W\nclock {after_b['clocks.sm']} MHz",
-        f"Step 5\npower limit {float(after_c['enforced.power.limit']):.0f} W\n"
-        f"clock {after_c['clocks.sm']} MHz",
+        "First speed test\nwith extra boost power\n"
+        f"(GPU used {float(after_b['power.draw']):.0f} W, {after_b['clocks.sm']} MHz)",
+        f"Speed test again,\nnormal power limit\n"
+        f"({float(after_c['enforced.power.limit']):.0f} W, {after_c['clocks.sm']} MHz)",
     ]
     bars = ax.barh([1, 0], vals, height=0.55, color=[GREY, MODEL])
     ax.bar_label(bars, labels=[f"{v:.0f} steps/s" for v in vals], padding=4, fontsize=9)
     ax.set_yticks([1, 0], labels, fontsize=8, color=TEXT)
     ax.set_xlim(0, max(vals) * 1.3)
-    ax.set_xlabel("model steps per second, batch 80, FP32", fontsize=9, color=TEXT_MUTED)
+    ax.set_xlabel(
+        "model steps per second (80 forecasts at a time, 32-bit math)",
+        fontsize=9,
+        color=TEXT_MUTED,
+    )
     _style(ax)
     ax.grid(False)
     fig.suptitle(title, fontsize=10.5, color=TEXT, x=0.01, ha="left")
@@ -380,8 +385,9 @@ def step5_parts(
 
     blocks["power"] = (
         f"*Same code, same settings, {power_drop:.0f} % slower. The laptop gave the GPU "
-        "less power in step 5 (80 W) than in step 4 (extra boost power). So every step 5 "
-        "number is measured at 80 W and compared with the starting speed at 80 W.* "
+        "less power for the speed-up tests (80 W) than for the first speed test (extra boost "
+        "power). So every speed-up is measured at 80 W and compared with the starting speed "
+        "measured again at 80 W.* "
         f"{src.evidence('baseline_bench_80w', 'bench.json')}"
     )
 

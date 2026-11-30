@@ -69,3 +69,4 @@ log file, even from a failed or wrong run.
 | 2026-11-29 18:19:39 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_18-19-39_readme.log) | rebuilt README tables and 15 figures from 17 saved runs (no new measurements) |
 | 2026-11-29 18:21:32 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_18-21-32_readme.log) | rebuilt README tables and 15 figures from 17 saved runs (no new measurements) |
 | 2026-11-29 18:41:21 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_18-41-21_readme.log) | rebuilt README tables and 15 figures from 17 saved runs (no new measurements) |
+| 2026-11-29 19:06:33 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_19-06-33_readme.log) | rebuilt README tables and 15 figures from 17 saved runs (no new measurements) |

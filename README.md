@@ -461,7 +461,7 @@ The rule: for every field and every forecast length (6 hours to 10 days), the er
 ![Same code, two power limits](docs/figures/power_limit.png)
 
 <!-- report:power -->
-*Same code, same settings, 13 % slower. The laptop gave the GPU less power in step 5 (80 W) than in step 4 (extra boost power). So every step 5 number is measured at 80 W and compared with the starting speed at 80 W.* [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) · [manifest](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/manifest.json) · [bench.json](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/bench.json)
+*Same code, same settings, 13 % slower. The laptop gave the GPU less power for the speed-up tests (80 W) than for the first speed test (extra boost power). So every speed-up is measured at 80 W and compared with the starting speed measured again at 80 W.* [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) · [manifest](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/manifest.json) · [bench.json](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/bench.json)
 <!-- /report:power -->
 
 <details>
