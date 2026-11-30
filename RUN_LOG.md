@@ -50,3 +50,7 @@ log file, even from a failed or wrong run.
 | 2026-11-29 16:29:22 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-29-22_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
 | 2026-11-29 16:30:27 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-30-27_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
 | 2026-11-29 16:30:59 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-30-59_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |
+| 2026-11-29 16:43:28 | step1 | data_check (`rollout-engine data check`) | [log](logs/step1/2026-11-29_16-43-28_data_check.log) | Loader OK: train [56980, 5, 32, 64], val [2920, 5, 32, 64], test [1464, 5, 32, 64] float32; normalized train mean within 0.0000 of 0 and std within 0.0000 of 1; cache 2.40 GiB |
+| 2026-11-29 16:48:04 | step3 | rollout_gif (`rollout-engine gif`) | [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) | GIF of one fp32 rollout from 2020-01-01T00 (41 frames, 4.2 MiB); RMSE at +240 h: z500 779.54, t2m 3.21 |
+| 2026-11-29 16:49:08 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-49-08_readme.log) | failed: ValueError: README has no block named 'glance' |
+| 2026-11-29 16:50:14 | report | readme (`rollout-engine report`) | [log](logs/report/2026-11-29_16-50-14_readme.log) | rebuilt README tables and 12 figures from 11 saved runs (no new measurements) |

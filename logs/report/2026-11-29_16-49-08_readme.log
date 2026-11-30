@@ -1,0 +1,17 @@
+[run] 2026-11-29_16-49-08_readme  step=report  started=2026-11-29T16:49:08-08:00
+[run] log:     logs/report/2026-11-29_16-49-08_readme.log
+[run] results: results/report/2026-11-29_16-49-08_readme/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+Traceback (most recent call last):
+[run] failed after 5.76 s
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/runlog.py", line 455, in start_run
+    yield run
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/report.py", line 940, in cmd_report
+    written = write_report(src, run)
+              ^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/report.py", line 929, in write_report
+    update_blocks(src.readme.read_text(encoding="utf-8"), blocks), encoding="utf-8"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/report.py", line 98, in update_blocks
+    raise ValueError(f"README has no block named {name!r}")
+ValueError: README has no block named 'glance'

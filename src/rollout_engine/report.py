@@ -20,7 +20,6 @@ from typing import Any
 import pandas as pd
 import yaml
 from matplotlib.figure import Figure
-from matplotlib.patches import FancyBboxPatch
 
 from rollout_engine.runlog import Run, find_repo_root, start_run
 
@@ -158,34 +157,83 @@ def skill_chart(summary: pd.DataFrame, units: dict[str, str], title: str) -> Fig
     return fig
 
 
-def tiles_chart(tiles: list[tuple[str, str, str]], title: str) -> Figure:
-    """Stat tiles: (label, big value, small detail) each."""
-    cols = 3
-    rows = (len(tiles) + cols - 1) // cols
-    fig = Figure(figsize=(12, 2.2 * rows + 0.5))
-    axes = fig.subplots(rows, cols, squeeze=False)
-    for i, ax in enumerate(axes.flat):
-        ax.set_axis_off()
-        if i >= len(tiles):
-            continue
-        label, value, detail = tiles[i]
-        ax.add_patch(
-            FancyBboxPatch(
-                (0.02, 0.05),
-                0.96,
-                0.9,
-                boxstyle="round,pad=0.01,rounding_size=0.04",
-                facecolor=TILE,
-                edgecolor=GRID,
-                transform=ax.transAxes,
-            )
+def perf_chart(
+    tp: dict[str, Any], lat: dict[str, Any], scored: dict[str, Any], title: str
+) -> Figure:
+    """Baseline speed, four panels: throughput, time per forecast, GPU busy share, scoring."""
+    fig = Figure(figsize=(15, 3.9))
+    ax_tp, ax_ms, ax_util, ax_job = fig.subplots(1, 4)
+    labels = [f"{lat['batch']} forecast\nat a time", f"{tp['batch']} forecasts\nat a time"]
+    two = [COLORS["persistence"], COLORS["model"]]
+
+    steps = [lat["model_steps_per_s"], tp["model_steps_per_s"]]
+    bars = ax_tp.bar([0, 1], steps, width=0.55, color=two)
+    ax_tp.bar_label(bars, labels=[f"{v:.0f}" for v in steps], padding=3, fontsize=9, color=TEXT)
+    ax_tp.set_ylim(0, max(steps) * 1.2)
+    ax_tp.set_title("model steps per second", fontsize=10, color=TEXT, loc="left")
+
+    per = [1000 * lat["rollout_batch_s_median"], 1000 * tp["rollout_batch_s_median"] / tp["batch"]]
+    bars = ax_ms.bar([0, 1], per, width=0.55, color=two)
+    ax_ms.bar_label(bars, labels=[f"{v:.0f} ms" for v in per], padding=3, fontsize=9, color=TEXT)
+    ax_ms.set_ylim(0, max(per) * 1.2)
+    ax_ms.set_title("GPU time per 10-day forecast", fontsize=10, color=TEXT, loc="left")
+
+    busy = [lat["gpu_util_mean_pct"], tp["gpu_util_mean_pct"]]
+    idle = [100 - b for b in busy]
+    ax_util.bar([0, 1], busy, width=0.55, color=COLORS["model"], label="GPU working")
+    ax_util.bar([0, 1], idle, width=0.55, bottom=busy, color="#d9d9d9", label="GPU waiting")
+    for x, (b, i) in enumerate(zip(busy, idle, strict=True)):
+        ax_util.text(
+            x,
+            b / 2,
+            f"{b:.1f}%",
+            ha="center",
+            va="center",
+            color="white",
+            fontsize=9,
+            weight="bold",
         )
-        ax.text(0.07, 0.75, label, fontsize=10, color=TEXT_MUTED, transform=ax.transAxes)
-        ax.text(0.07, 0.38, value, fontsize=22, color=TEXT, weight="bold", transform=ax.transAxes)
-        ax.text(0.07, 0.15, detail, fontsize=8.5, color=TEXT_MUTED, transform=ax.transAxes)
+        if i > 8:
+            ax_util.text(
+                x, b + i / 2, f"{i:.1f}%", ha="center", va="center", color=TEXT, fontsize=9
+            )
+    ax_util.set_ylim(0, 100)
+    ax_util.set_title("share of time the GPU is working", fontsize=10, color=TEXT, loc="left")
+    ax_util.legend(
+        frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.42), ncol=2
+    )
+
+    job = [tp["rollouts_per_s"], scored["rollouts_per_s"]]
+    bars = ax_job.bar([0, 1], job, width=0.55, color=[COLORS["model"], COLORS["climatology"]])
+    ax_job.bar_label(bars, labels=[f"{v:.1f}" for v in job], padding=3, fontsize=9, color=TEXT)
+    ax_job.set_ylim(0, max(job) * 1.25)
+    ax_job.set_xticks([0, 1], ["model only", "model + scoring\n+ data copies"])
+    ax_job.set_title("10-day forecasts per second", fontsize=10, color=TEXT, loc="left")
+
+    for ax in (ax_tp, ax_ms, ax_util):
+        ax.set_xticks([0, 1], labels)
+    for ax in (ax_tp, ax_ms, ax_util, ax_job):
+        _style(ax)
     fig.suptitle(title, fontsize=11, color=TEXT, x=0.01, ha="left")
     fig.tight_layout()
     return fig
+
+
+def _horizon_days(summary: pd.DataFrame, forecast: str, channel: str, acc_floor: float) -> float:
+    rows = summary[(summary["channel"] == channel) & (summary["forecast"] == forecast)]
+    rows = rows.sort_values("lead_step")
+    below = rows[rows["acc"] < acc_floor]
+    hours = below["lead_hours"].iloc[0] if len(below) else rows["lead_hours"].max()
+    return float(hours) / 24
+
+
+def _crossover_days(summary: pd.DataFrame, channel: str) -> float | None:
+    """Lead (days) from which climatology has lower RMSE than the model, or None if never."""
+    model = summary[(summary["channel"] == channel) & (summary["forecast"] == "model")]
+    clim = summary[(summary["channel"] == channel) & (summary["forecast"] == "climatology")]
+    merged = model.merge(clim, on="lead_step", suffixes=("_m", "_c")).sort_values("lead_step")
+    worse = merged[merged["rmse_m"] > merged["rmse_c"]]
+    return float(worse["lead_hours_m"].iloc[0]) / 24 if len(worse) else None
 
 
 def timeline_chart(splits: dict[str, Any], cache_gib: float, title: str) -> Figure:
@@ -373,65 +421,55 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     blocks: dict[str, str] = {}
     measured = f"Measured ({gpu_short})"
     tp, lat = bench["throughput"], bench["latency_batch1"]
-    total_steps = sum(s["shape"][0] for s in data_check["splits"].values())
-
-    # ---- at a glance
-    blocks["glance"] = md_table(
-        ["Result", "Value", "Type", "Evidence"],
+    # ---- headline (plain-language, every number from a results file)
+    hz_model = _horizon_days(ens, "model", "z500", 0.6)
+    hz_pers = _horizon_days(ens, "persistence", "z500", 0.6)
+    cross = _crossover_days(ens, "z500")
+    cross_text = f"after about {cross:.0f} days" if cross is not None else "never within 10 days"
+    blocks["headline"] = md_table(
+        ["", "Number"],
         [
             [
-                "Dense matmul peak, FP32 / TF32 / FP16 / BF16",
-                " / ".join(f"{_peak(hw, k)['value']:.1f}" for k in ("fp32", "tf32", "fp16", "bf16"))
-                + " TFLOPS",
-                measured,
-                src.evidence("calibrate", "peaks.json"),
+                "10-day forecasts scored on the test year 2020",
+                f"**{ens_info['rollouts']:,}** ({ens_info['starts']} start days × "
+                f"{ens_info['members']} ensemble copies, {ens_info['model_steps']:,} model steps)",
             ],
             [
-                "GPU memory bandwidth (device copy)",
-                f"{_peak(hw, 'd2d_copy_gbps')['value']:.0f} GB/s",
-                measured,
-                src.evidence("calibrate", "peaks.json"),
+                "Same job run twice: identical scores",
+                f"**{det['rows']:,} of {det['rows']:,}**, bit for bit",
             ],
             [
-                "Case-study data (ERA5 64x32, 6-hourly)",
-                f"{total_steps:,} snapshots, {prep['cache_bytes'] / 2**30:.2f} GiB cache",
-                "Measured (local disk)",
-                src.evidence("data_check", "data_check.json"),
+                "Forecast error at 5 days (z500): model vs 'no change' vs 'typical weather'",
+                f"**{rmse(ens, 'model', 'z500', 20):.0f}** vs "
+                f"{rmse(ens, 'persistence', 'z500', 20):.0f} vs "
+                f"{rmse(ens, 'climatology', 'z500', 20):.0f} m²/s²",
             ],
             [
-                "Model (ViT, Step 2)",
-                f"{train['parameters']:,} parameters, trained in "
-                f"{train['train_seconds'] / 60:.1f} min",
-                measured,
-                src.evidence("train", "training_summary.json"),
+                "Speed, 80 forecasts at a time",
+                f"**{tp['model_steps_per_s']:.0f} model steps/s** = {tp['rollouts_per_s']:.1f} "
+                "10-day forecasts per second",
             ],
             [
-                "z500 RMSE at 5 days, test year 2020 (model / persistence / climatology)",
-                f"{rmse(ens, 'model', 'z500', 20):.0f} / {rmse(ens, 'persistence', 'z500', 20):.0f}"
-                f" / {rmse(ens, 'climatology', 'z500', 20):.0f} m²/s²",
-                measured,
-                src.evidence("reference_ens5", "summary.csv"),
+                "Time for a forecast run on its own",
+                f"**{1000 * lat['rollout_batch_s_median']:.0f} ms** for 40 steps",
             ],
             [
-                "Determinism (same config, run twice)",
-                f"{det['rows']:,} scores bitwise identical: {det['bitwise_identical']}",
-                measured,
-                src.evidence("determinism", "comparison.json"),
+                "GPU working time, forecasts run one at a time",
+                f"**{lat['gpu_util_mean_pct']:.0f} %** (the rest is spent waiting for Python)",
             ],
-            [
-                "Baseline throughput (FP32, batch 80)",
-                f"{tp['model_steps_per_s']:.0f} model steps/s = {tp['rollouts_per_s']:.1f} "
-                "10-day rollouts/s",
-                measured,
-                src.evidence("baseline_bench", "bench.json"),
-            ],
-            [
-                "Baseline latency (FP32, batch 1, one 10-day rollout)",
-                f"{1000 * lat['rollout_batch_s_median']:.0f} ms",
-                measured,
-                src.evidence("baseline_bench", "bench.json"),
-            ],
+            ["GPU memory used", f"**{tp['peak_mem_gib']:.2f} GB** of 6 GB"],
         ],
+    )
+    blocks["takeaways"] = (
+        f"1. **The engine is correct and repeatable.** {det['rows']:,} scores, computed twice, "
+        "match to the last bit.\n"
+        f"2. **The small model is useful for about {hz_model:.0f} days** (z500 stays at "
+        f"ACC ≥ 0.6), against {hz_pers:.1f} days for a 'no change' forecast; "
+        f"{cross_text}, 'typical weather for the date' becomes the better guess.\n"
+        f"3. **The GPU mostly waits when forecasts run one at a time:** "
+        f"{lat['gpu_util_mean_pct']:.0f} % working at batch 1 vs "
+        f"{tp['gpu_util_mean_pct']:.1f} % at batch 80, and only {tp['peak_mem_gib']:.2f} GB "
+        "of 6 GB memory is used. That is where the speed-ups will come from."
     )
 
     # ---- step 0
@@ -676,11 +714,13 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     )
     first, last = gif_rmse[0], gif_rmse[-1]
     blocks["gif"] = (
-        f"![One 10-day rollout: truth, forecast, error]({src.rel(src.figures_dir)}/rollout.gif)\n\n"
-        f"*One deterministic FP32 rollout from the first test start time "
-        f"({first['valid_time'][:13]} UTC), not hand-picked. Latitude-weighted RMSE at "
-        f"+{last['lead_hours']} h: z500 {float(last['rmse_z500']):.0f} m²/s², t2m "
-        f"{float(last['rmse_t2m']):.2f} K.* {src.evidence('gif', 'frame_rmse.csv')}"
+        f"![Model forecast vs real weather, 10 days]({src.rel(src.figures_dir)}/rollout.gif)\n\n"
+        f"*A 10-day forecast started on {first['valid_time'][:10]}, the first day of the test "
+        f"year (not hand-picked), at full precision (FP32). Left: the real weather (ERA5). "
+        f"Middle: the model's forecast. Right: forecast minus real. The error grows slowly as "
+        f"the forecast gets further from its start; at +{last['lead_hours']} h it is "
+        f"{float(last['rmse_z500']):.0f} m²/s² for z500 and {float(last['rmse_t2m']):.2f} K "
+        f"for 2 m temperature.* {src.evidence('gif', 'frame_rmse.csv')}"
     )
 
     # ---- step 4
@@ -772,31 +812,6 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     )
 
     # ---- figures
-    tiles = [
-        (
-            "Throughput (FP32, batch 80)",
-            f"{tp['model_steps_per_s']:.0f} steps/s",
-            f"range {tp['model_steps_per_s_min']:.0f}–{tp['model_steps_per_s_max']:.0f}",
-        ),
-        ("10-day rollouts per second", f"{tp['rollouts_per_s']:.1f}", "batch 80, FP32 eager"),
-        (
-            "Latency, one 10-day rollout",
-            f"{1000 * lat['rollout_batch_s_median']:.0f} ms",
-            f"batch 1, range {1000 * lat['rollout_batch_s_min']:.0f}–"
-            f"{1000 * lat['rollout_batch_s_max']:.0f} ms",
-        ),
-        (
-            "Scored job (with scoring)",
-            f"{bench['scored_job']['rollouts_per_s']:.1f} rollouts/s",
-            "copy + rollout + per-step scores",
-        ),
-        ("Peak GPU memory", f"{tp['peak_mem_gib']:.2f} GiB", "batch 80, of 6 GiB"),
-        (
-            "GPU utilization",
-            f"{tp['gpu_util_mean_pct']:.1f}% / {lat['gpu_util_mean_pct']:.1f}%",
-            "batch 80 / batch 1 (NVML, kernel-busy time)",
-        ),
-    ]
     stages = [
         (
             "Step 1: download + cache 42 years",
@@ -819,7 +834,10 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         ("pipeline_times", pipeline_chart(stages, f"Wall time per stage, measured on {gpu}")),
         ("improvement_2020", improvement_chart(ens, "Test year 2020: model RMSE vs baselines")),
         ("horizon_2020", horizon_chart(ens, "Test year 2020: useful-forecast horizon (ACC ≥ 0.6)")),
-        ("baseline_perf", tiles_chart(tiles, f"Step 4 baseline, measured on {gpu}")),
+        (
+            "baseline_perf",
+            perf_chart(tp, lat, bench["scored_job"], f"Speed before any optimization, {gpu}"),
+        ),
         (
             "skill_2020",
             skill_chart(ens, units, "Test year 2020: RMSE by lead time (lower is better)"),

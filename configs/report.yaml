@@ -8,11 +8,11 @@ runs:
   hardware: results/step0/2026-11-29_10-59-26_hardware
   calibrate: results/step0/2026-11-29_11-01-51_calibrate
   data_prepare: results/step1/2026-11-29_11-57-07_data_prepare
-  data_check: results/step1/2026-11-29_12-05-01_data_check
+  data_check: results/step1/2026-11-29_16-43-28_data_check
   train: results/step2/2026-11-29_12-20-47_train_vit_small
   reference_ens5: results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5
   reference_ens5_rerun: results/step3/2026-11-29_13-51-37_rollout_reference_fp32_ens5
   determinism: results/step3/2026-11-29_13-56-14_compare
   reference_single: results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single
-  gif: results/step3/2026-11-29_16-12-15_rollout_gif
+  gif: results/step3/2026-11-29_16-48-04_rollout_gif
   baseline_bench: results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager

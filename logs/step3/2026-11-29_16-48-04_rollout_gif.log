@@ -1,0 +1,6 @@
+[run] 2026-11-29_16-48-04_rollout_gif  step=step3  started=2026-11-29T16:48:04-08:00
+[run] log:     logs/step3/2026-11-29_16-48-04_rollout_gif.log
+[run] results: results/step3/2026-11-29_16-48-04_rollout_gif/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+GIF of one fp32 rollout from 2020-01-01T00 (41 frames, 4.2 MiB); RMSE at +240 h: z500 779.54, t2m 3.21
+[run] ok after 20.65 s

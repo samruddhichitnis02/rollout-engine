@@ -3,73 +3,141 @@
 **A fast, reproducible engine for batched autoregressive inference — profiled, optimized, and
 scaled out with Ray. Case study: weather forecast backtesting.**
 
-Autoregressive models (LLM decoding, weather forecasting, physics simulation, robotics) run
-step by step, feeding each output back in. `rollout-engine` runs, scores and optimizes that
-loop on GPUs, with every number traceable to a logged run.
+![task](https://img.shields.io/badge/task-batched%20autoregressive%20inference-blue)
+![case study](https://img.shields.io/badge/case%20study-weather%20backtesting%20(ERA5)-green)
+![hardware](https://img.shields.io/badge/measured%20on-RTX%203060%20Laptop%20GPU%2C%206%20GB-lightgrey)
+![stack](https://img.shields.io/badge/PyTorch-2.15%20%2B%20CUDA%2013.2-orange)
 
-> **Status:** Steps 0–4 of 11 done. Every table and figure below is generated from saved
-> result files by `rollout-engine report` and links to the log that produced it.
-> **Measured** = run on the named hardware. Later steps add *Local cluster* and *Predicted*.
+**The problem.** Some models work step by step: they predict the next moment, then use their
+own prediction to predict the moment after that. A language model does this one word at a
+time; a weather model does it six hours at a time. Running millions of these steps is what
+makes this kind of inference slow and expensive.
+
+**What this is.** An engine that runs those step-by-step forecasts in large batches on a GPU,
+scores every step as it goes, measures exactly how fast it runs, and then speeds it up one
+change at a time. The test case: re-running a small weather model over a whole year of real
+weather and checking every forecast against what actually happened.
+
+> **Jump to:** [Result in one minute](#1-the-result-in-one-minute) ·
+> [What we did](#2-what-we-did-in-order) · [The GPU](#3-the-gpu-measured-not-assumed) ·
+> [The data](#4-the-data) · [The model](#5-the-model) ·
+> [How good are the forecasts](#6-how-good-are-the-forecasts) ·
+> [How fast is it](#7-how-fast-is-it-before-any-speed-ups) ·
+> [Why this matters for LLMs](#8-why-this-matters-for-llm-inference) ·
+> [Limits](#9-limits) · [Reproduce](#10-how-to-reproduce)
+
+Every number on this page is read from a saved results file by `rollout-engine report` and
+links to the log of the run that produced it. Nothing is typed in by hand.
+
+---
+
+## 1. The result in one minute
+
+<table>
+<tr>
+<td width="58%">
+
+### A correct, repeatable engine, with a measured starting point for the speed work
+
+<!-- report:headline -->
+|  | Number |
+|---|---|
+| 10-day forecasts scored on the test year 2020 | **1,780** (356 start days × 5 ensemble copies, 71,200 model steps) |
+| Same job run twice: identical scores | **213,600 of 213,600**, bit for bit |
+| Forecast error at 5 days (z500): model vs 'no change' vs 'typical weather' | **708** vs 1025 vs 800 m²/s² |
+| Speed, 80 forecasts at a time | **543 model steps/s** = 13.6 10-day forecasts per second |
+| Time for a forecast run on its own | **216 ms** for 40 steps |
+| GPU working time, forecasts run one at a time | **53 %** (the rest is spent waiting for Python) |
+| GPU memory used | **0.45 GB** of 6 GB |
+<!-- /report:headline -->
+
+</td>
+<td>
+
+**Three things to remember**
+
+<!-- report:takeaways -->
+1. **The engine is correct and repeatable.** 213,600 scores, computed twice, match to the last bit.
+2. **The small model is useful for about 5 days** (z500 stays at ACC ≥ 0.6), against 1.5 days for a 'no change' forecast; after about 6 days, 'typical weather for the date' becomes the better guess.
+3. **The GPU mostly waits when forecasts run one at a time:** 53 % working at batch 1 vs 99.9 % at batch 80, and only 0.45 GB of 6 GB memory is used. That is where the speed-ups will come from.
+<!-- /report:takeaways -->
+
+</td>
+</tr>
+</table>
 
 <!-- report:gif -->
-![One 10-day rollout: truth, forecast, error](docs/figures/rollout.gif)
+![Model forecast vs real weather, 10 days](docs/figures/rollout.gif)
 
-*One deterministic FP32 rollout from the first test start time (2020-01-01T00 UTC), not hand-picked. Latitude-weighted RMSE at +240 h: z500 780 m²/s², t2m 3.21 K.* [log](logs/step3/2026-11-29_16-12-15_rollout_gif.log) · [manifest](results/step3/2026-11-29_16-12-15_rollout_gif/manifest.json) · [frame_rmse.csv](results/step3/2026-11-29_16-12-15_rollout_gif/frame_rmse.csv)
+*A 10-day forecast started on 2020-01-01, the first day of the test year (not hand-picked), at full precision (FP32). Left: the real weather (ERA5). Middle: the model's forecast. Right: forecast minus real. The error grows slowly as the forecast gets further from its start; at +240 h it is 780 m²/s² for z500 and 3.21 K for 2 m temperature.* [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) · [manifest](results/step3/2026-11-29_16-48-04_rollout_gif/manifest.json) · [frame_rmse.csv](results/step3/2026-11-29_16-48-04_rollout_gif/frame_rmse.csv)
 <!-- /report:gif -->
 
-## Results at a glance
+---
 
-Hardware: **NVIDIA GeForce RTX 3060 Laptop GPU** (6 GB, Ampere sm_86), WSL2 Ubuntu 24.04,
-PyTorch 2.15.0 + CUDA 13.2.
-
-<!-- report:glance -->
-| Result | Value | Type | Evidence |
-|---|---|---|---|
-| Dense matmul peak, FP32 / TF32 / FP16 / BF16 | 8.6 / 13.3 / 26.3 / 26.6 TFLOPS | Measured (RTX 3060 Laptop GPU) | [log](logs/step0/2026-11-29_11-01-51_calibrate.log) · [manifest](results/step0/2026-11-29_11-01-51_calibrate/manifest.json) · [peaks.json](results/step0/2026-11-29_11-01-51_calibrate/peaks.json) |
-| GPU memory bandwidth (device copy) | 314 GB/s | Measured (RTX 3060 Laptop GPU) | [log](logs/step0/2026-11-29_11-01-51_calibrate.log) · [manifest](results/step0/2026-11-29_11-01-51_calibrate/manifest.json) · [peaks.json](results/step0/2026-11-29_11-01-51_calibrate/peaks.json) |
-| Case-study data (ERA5 64x32, 6-hourly) | 61,364 snapshots, 2.40 GiB cache | Measured (local disk) | [log](logs/step1/2026-11-29_12-05-01_data_check.log) · [manifest](results/step1/2026-11-29_12-05-01_data_check/manifest.json) · [data_check.json](results/step1/2026-11-29_12-05-01_data_check/data_check.json) |
-| Model (ViT, Step 2) | 4,882,708 parameters, trained in 19.6 min | Measured (RTX 3060 Laptop GPU) | [log](logs/step2/2026-11-29_12-20-47_train_vit_small.log) · [manifest](results/step2/2026-11-29_12-20-47_train_vit_small/manifest.json) · [training_summary.json](results/step2/2026-11-29_12-20-47_train_vit_small/training_summary.json) |
-| z500 RMSE at 5 days, test year 2020 (model / persistence / climatology) | 708 / 1025 / 800 m²/s² | Measured (RTX 3060 Laptop GPU) | [log](logs/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5.log) · [manifest](results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/manifest.json) · [summary.csv](results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/summary.csv) |
-| Determinism (same config, run twice) | 213,600 scores bitwise identical: True | Measured (RTX 3060 Laptop GPU) | [log](logs/step3/2026-11-29_13-56-14_compare.log) · [manifest](results/step3/2026-11-29_13-56-14_compare/manifest.json) · [comparison.json](results/step3/2026-11-29_13-56-14_compare/comparison.json) |
-| Baseline throughput (FP32, batch 80) | 543 model steps/s = 13.6 10-day rollouts/s | Measured (RTX 3060 Laptop GPU) | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) |
-| Baseline latency (FP32, batch 1, one 10-day rollout) | 216 ms | Measured (RTX 3060 Laptop GPU) | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) |
-<!-- /report:glance -->
-
-![Wall time per stage](docs/figures/pipeline_times.png)
-
-## How the engine works
+## 2. What we did, in order
 
 ```mermaid
 flowchart LR
-    A[(WeatherBench 2<br/>ERA5 on GCS)] -->|data prepare| B[(Local cache<br/>per-year .npy,<br/>stats, climatology)]
-    B -->|train| C[StepModel<br/>state t → state t+1]
-    C --> D{{Rollout engine}}
-    B --> D
-    D -->|batch of starts × ensemble members| E[Autoregressive loop<br/>N steps, own output fed back]
-    E -->|every step| F[Streaming scores<br/>RMSE, ACC, spread]
-    F --> G[(Parquet score shards)]
-    G --> H[Summary + reference<br/>accuracy gate]
-    D --> I[Benchmark harness<br/>throughput, latency, memory]
-    I --> J[(Optimization ladder<br/>results/perf/ladder.csv)]
-    K[[Run logger: log file, manifest,<br/>results folder, RUN_LOG.md row]] -.wraps every command.- D
+    A["0 · Set up<br/>measure the GPU"] --> B["1 · Data<br/>42 years of ERA5"]
+    B --> C["2 · Train<br/>a small ViT"]
+    C --> D["3 · Rollouts<br/>score 1,780 forecasts"]
+    D --> E["4 · Speed<br/>before any speed-ups"]
+    E --> F["Next: speed-ups<br/>one change at a time"]
+    style E fill:#d5e8d4,stroke:#2ca02c
+    style F fill:#eeeeee,stroke:#999999,stroke-dasharray: 5 5
 ```
 
-- **Pluggable models:** any module mapping `state(t) → state(t+1)` on `(batch, channels, lat, lon)`
-  registers by name ([`models/base.py`](src/rollout_engine/models/base.py)).
-- **Batched rollouts:** start times × ensemble members in one batch; only the model's own
-  output is fed back.
-- **Streaming scores:** WeatherBench 2 RMSE / ACC computed every step; forecasts never stored.
-- **Explicit precision:** `fp32` forces IEEE math for matmuls *and* convolutions; `tf32`,
-  `bf16`, `fp16` are opt-in.
-- **Deterministic:** per-start-time random streams, so scores never depend on batch size or
-  worker split.
+| Step | What happened | Where |
+|---|---|---|
+| 0 | Built the run logger (every command saves its log, results and a manifest), measured the GPU's real peak speed | [`runlog.py`](src/rollout_engine/runlog.py), [`bench/peaks.py`](src/rollout_engine/bench/peaks.py) |
+| 1 | Downloaded 42 years of ERA5 weather (WeatherBench 2), split by year, cached locally | [`data/`](src/rollout_engine/data) |
+| 2 | Wrote a plug-in model interface and trained a small Vision Transformer to predict the weather 6 hours ahead | [`models/`](src/rollout_engine/models), [`training.py`](src/rollout_engine/training.py) |
+| 3 | Built the rollout engine: 10-day forecasts from every day of 2020, scored at every step, with ensembles | [`engine/`](src/rollout_engine/engine) |
+| 4 | Measured speed, latency, memory and GPU usage with a careful benchmark | [`bench/rollout_bench.py`](src/rollout_engine/bench/rollout_bench.py) |
 
-## Step 0 — Hardware calibration
+![Wall time per stage](docs/figures/pipeline_times.png)
 
-Measured peaks of this GPU (not spec-sheet numbers); they calibrate the roofline and the
-performance model in later steps.
+*How long each stage took on the laptop GPU. Training is the only long one.*
+
+### How the engine works
+
+```mermaid
+flowchart LR
+    A[("ERA5<br/>local cache")] --> B["Model<br/>now → +6 h"]
+    A --> C{{"Rollout<br/>engine"}}
+    B --> C
+    C --> D["Feed output back<br/>40 times"]
+    D --> E["Score every step<br/>against ERA5"]
+    E --> F[("Score files")]
+    C --> G["Speed<br/>benchmark"]
+    G --> H[("Ladder table")]
+```
+
+- **Any model plugs in.** Anything that maps `state(t) → state(t+1)` registers by name
+  ([`models/base.py`](src/rollout_engine/models/base.py)). The engine never depends on the
+  architecture.
+- **Only the model's own output is fed back.** The real weather is used for scoring only.
+- **Forecasts are never stored.** Each step is scored the moment it is produced
+  (WeatherBench 2 definitions of RMSE and ACC), then thrown away.
+- **Precision is explicit.** `fp32` forces true FP32 for matmuls *and* convolutions
+  (PyTorch quietly uses TF32 for convolutions by default). `tf32`, `bf16`, `fp16` are opt-in.
+- **Results never depend on batch size.** Ensemble noise comes from a per-start-date random
+  stream, so splitting the work across batches or workers changes nothing.
+
+---
+
+## 3. The GPU, measured not assumed
+
+Spec sheets quote the desktop chip. This is a laptop GPU with power and heat limits, so its
+real peak speed was measured first; later roofline and cost estimates use these numbers.
 
 ![Hardware calibration](docs/figures/calibration.png)
+
+*Left: dense matmul speed in four number formats (16-bit math is about 3× faster than FP32).
+Right: memory speed inside the GPU (about 314 GB/s) and over PCIe (about 13 GB/s).*
+
+<details>
+<summary><b>Full calibration numbers (click to open)</b></summary>
 
 <!-- report:calibration -->
 **Dense matmul** (square N×N, FLOPs = 2N³; peak = best median over N = 1024…8192). Measured (RTX 3060 Laptop GPU).
@@ -101,15 +169,28 @@ performance model in later steps.
 Evidence: [log](logs/step0/2026-11-29_11-01-51_calibrate.log) · [manifest](results/step0/2026-11-29_11-01-51_calibrate/manifest.json) · [measurements.csv](results/step0/2026-11-29_11-01-51_calibrate/measurements.csv) · [canonical peaks file](results/hardware/nvidia-geforce-rtx-3060-laptop-gpu.json)
 <!-- /report:calibration -->
 
-## Step 1 — Case-study data
+</details>
 
-ERA5 from [WeatherBench 2](https://weatherbench2.readthedocs.io/en/latest/data-guide.html),
-64 × 32 grid, 6-hourly, five fields. Test year 2020 = WeatherBench 2 headline year, never
-used for training or model selection.
+---
+
+## 4. The data
+
+ERA5 is a record of the Earth's past weather. We use the 64 × 32 grid version from
+[WeatherBench 2](https://weatherbench2.readthedocs.io/en/latest/data-guide.html), a snapshot
+every 6 hours, five fields per grid box: air pressure height (z500), temperature at 1.5 km
+(t850), temperature at 2 m (t2m), and the two wind components at 10 m (u10, v10).
 
 ![Data split timeline](docs/figures/data_timeline.png)
 
+*The model learns from 1979–2017, is tuned on 2018–2019, and is graded on 2020, which it never
+sees before the final test.*
+
 ![First test snapshot](docs/figures/data_first_test_step.png)
+
+*The five fields on 1 January 2020, 00 UTC: the first snapshot of the test year.*
+
+<details>
+<summary><b>Data tables (click to open)</b></summary>
 
 <!-- report:data -->
 | Split | Years | Snapshots | Tensor (T×C×H×W) | First | Last |
@@ -130,16 +211,36 @@ used for training or model selection.
 |---|---|---|
 | 2.40 GiB | 239 s | lsm, orography |
 
-Evidence: [log](logs/step1/2026-11-29_11-57-07_data_prepare.log) · [manifest](results/step1/2026-11-29_11-57-07_data_prepare/manifest.json) · [prepare_summary.json](results/step1/2026-11-29_11-57-07_data_prepare/prepare_summary.json) (download) · [log](logs/step1/2026-11-29_12-05-01_data_check.log) · [manifest](results/step1/2026-11-29_12-05-01_data_check/manifest.json) · [data_check.json](results/step1/2026-11-29_12-05-01_data_check/data_check.json) (loader check)
+Evidence: [log](logs/step1/2026-11-29_11-57-07_data_prepare.log) · [manifest](results/step1/2026-11-29_11-57-07_data_prepare/manifest.json) · [prepare_summary.json](results/step1/2026-11-29_11-57-07_data_prepare/prepare_summary.json) (download) · [log](logs/step1/2026-11-29_16-43-28_data_check.log) · [manifest](results/step1/2026-11-29_16-43-28_data_check/manifest.json) · [data_check.json](results/step1/2026-11-29_16-43-28_data_check/data_check.json) (loader check)
 <!-- /report:data -->
 
-## Step 2 — Model and training
+</details>
 
-Compact Vision Transformer ([`models/vit.py`](src/rollout_engine/models/vit.py)): 2 × 2 patches
-→ 512 tokens → 6 transformer blocks (dim 256, 8 heads) → map of changes; next state = state +
-change. Trained with latitude-weighted MSE, AdamW, warmup + cosine, BF16 autocast.
+---
+
+## 5. The model
+
+A compact Vision Transformer, the same family of model as an LLM, applied to a weather map
+instead of text ([`models/vit.py`](src/rollout_engine/models/vit.py)).
+
+```mermaid
+flowchart LR
+    P["Weather map<br/>5 fields × 32 × 64<br/>+ land/sea + terrain"] --> T["2 × 2 patches<br/>512 tokens"]
+    T --> B["6 transformer blocks<br/>8 heads"]
+    B --> H["Change per patch"]
+    H --> O["Next map =<br/>map + change"]
+```
+
+It predicts the **change** over 6 hours rather than the whole new map, which is easier to
+learn. The output layer starts at zero, so before training the model predicts "no change".
 
 ![Training curve](docs/figures/training_curve.png)
+
+*Error on the training data (blue) and on the unseen validation years (orange) during the
+20-minute training run. The two lines stay together: the model is not memorizing.*
+
+<details>
+<summary><b>Training numbers and validation table (click to open)</b></summary>
 
 <!-- report:training -->
 | Parameters | Steps | Epochs | Training time | Peak GPU memory | Best val loss | Checkpoint sha256 |
@@ -162,12 +263,7 @@ change. Trained with latitude-weighted MSE, AdamW, warmup + cosine, BF16 autocas
 Evidence: [log](logs/step2/2026-11-29_12-20-47_train_vit_small.log) · [manifest](results/step2/2026-11-29_12-20-47_train_vit_small/manifest.json) · [history.csv](results/step2/2026-11-29_12-20-47_train_vit_small/history.csv)
 <!-- /report:training -->
 
-Validation years 2018–2019 (used for model selection only):
-
-![Validation RMSE vs lead](docs/figures/val_rmse_vs_lead.png)
-
-<details>
-<summary>Validation table</summary>
+Validation years 2018–2019, used only to pick the best epoch:
 
 <!-- report:val_scores -->
 | Lead | Channel | Model | Persistence | Climatology | Units |
@@ -191,23 +287,40 @@ Validation years 2018–2019 (used for model selection only):
 Lowest RMSE in **bold**. Evidence: [log](logs/step2/2026-11-29_12-20-47_train_vit_small.log) · [manifest](results/step2/2026-11-29_12-20-47_train_vit_small/manifest.json) · [val_scores.csv](results/step2/2026-11-29_12-20-47_train_vit_small/val_scores.csv)
 <!-- /report:val_scores -->
 
+![Validation RMSE vs lead](docs/figures/val_rmse_vs_lead.png)
+
 </details>
 
-## Step 3 — Rollout and scoring harness
+---
 
-10-day rollouts (40 steps) from every day of 2020, 5-member ensemble, FP32. This run is the
-**reference** that every optimization in Step 5 is checked against.
+## 6. How good are the forecasts?
+
+Every day of 2020 was used as a starting point for a 10-day forecast, five times each with
+slightly different starting conditions (an *ensemble*). Each forecast is compared against two
+simple guesses: **persistence** ("the weather stays as it is now") and **climatology** ("the
+weather is typical for this date").
 
 ![RMSE at 1, 3, 5 and 10 days](docs/figures/skill_2020.png)
 
+*Forecast error by lead time. Lower is better. The model (blue) wins clearly up to 5 days.*
+
 ![Model vs baselines](docs/figures/improvement_2020.png)
+
+*The same thing as percentages: how much lower the model's error is than each simple guess.
+Positive = model better. Against climatology the model falls behind after about a week.*
 
 ![Useful-forecast horizon](docs/figures/horizon_2020.png)
 
+*How many days each forecast stays useful (ACC ≥ 0.6, the usual threshold). The model stays
+useful 3 to 10 times longer than "no change".*
+
 ![Scores vs lead time](docs/figures/reference_scores_vs_lead.png)
 
+*Full curves at every 6-hour step. Dashed yellow = how much the five ensemble copies disagree;
+it grows as the forecast gets further out, as it should.*
+
 <details>
-<summary>Reference score table</summary>
+<summary><b>Score table and determinism check (click to open)</b></summary>
 
 <!-- report:reference_scores -->
 Test year 2020: 356 daily start times, 40 steps (10 days), FP32. Ensemble: 5 members. Units as in the data table. Lowest RMSE in **bold**.
@@ -238,9 +351,7 @@ Test year 2020: 356 daily start times, 40 steps (10 days), FP32. Ensemble: 5 mem
 Evidence: [log](logs/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5.log) · [manifest](results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/manifest.json) · [summary.csv](results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/summary.csv) (ensemble) · [log](logs/step3/2026-11-29_13-56-23_rollout_reference_fp32_single.log) · [manifest](results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single/manifest.json) · [summary.csv](results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single/summary.csv) (single)
 <!-- /report:reference_scores -->
 
-</details>
-
-**Determinism** — same config run twice:
+The whole job was run twice with the same settings:
 
 <!-- report:determinism -->
 | Run | Rollouts | Model steps | Wall time (scored job) | Precision |
@@ -256,13 +367,24 @@ Evidence: [log](logs/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5.log) 
 Evidence: [log](logs/step3/2026-11-29_13-56-14_compare.log) · [manifest](results/step3/2026-11-29_13-56-14_compare/manifest.json) · [comparison.json](results/step3/2026-11-29_13-56-14_compare/comparison.json)
 <!-- /report:determinism -->
 
-## Step 4 — Baseline performance
+</details>
 
-Warmup, CUDA-event timing of full 40-step rollouts, median and range over repeats; peak memory
-from the CUDA allocator; GPU utilization via NVML (kernel-busy time). Row 0 of the optimization
-ladder.
+---
+
+## 7. How fast is it, before any speed-ups?
+
+This is the starting line. Every speed-up that follows is measured against it and must give
+the same scores as the FP32 reference above.
+
+**How it was measured.** Warm-up runs first, then full 40-step forecasts timed with GPU
+events, repeated 10 times; the middle value and the range are reported. GPU memory from the
+CUDA allocator; GPU working time sampled every 100 ms with NVML.
 
 ![Baseline performance](docs/figures/baseline_perf.png)
+
+*Left to right: throughput, time per forecast, how much of the time the GPU is working, and
+the cost of scoring. With one forecast at a time the GPU waits almost half the time, because
+each step is many small operations launched one by one from Python.*
 
 <!-- report:ladder -->
 | Row | Change | Model steps/s (range) | Rollouts/s | Batch-1 latency, ms (range) | Scored job rollouts/s | Peak mem GiB | GPU util % | Accuracy | Evidence |
@@ -273,7 +395,7 @@ Measured (RTX 3060 Laptop GPU); batch = rollouts per batch; one rollout = 40 ste
 <!-- /report:ladder -->
 
 <details>
-<summary>Measurement detail</summary>
+<summary><b>Measurement detail (click to open)</b></summary>
 
 <!-- report:perf_detail -->
 | Measurement | Batch | Median | Range (fastest–slowest) | GPU util (mean) | Peak memory |
@@ -285,49 +407,73 @@ Measured (RTX 3060 Laptop GPU); batch = rollouts per batch; one rollout = 40 ste
 
 </details>
 
-At batch 1 the GPU is idle about half the time: each step is many small kernels launched from
-Python. Memory use is far below 6 GB. These two facts drive Step 5.
+**What this tells us.** The GPU is nowhere near its limits: memory use is a fraction of the
+6 GB, and at small batch the GPU is idle half the time. Larger batches, 16-bit math, kernel
+fusion (`torch.compile`), CUDA graphs and TensorRT are the next steps, each added on its own
+so that its effect can be measured.
 
-## How this carries over to LLM inference
+---
 
-| Here (weather rollouts) | LLM inference |
+## 8. Why this matters for LLM inference
+
+The rollout loop here and the decode loop of a language model are the same problem.
+
+| Here (weather) | LLM inference |
 |---|---|
-| Rollout loop: `state = model(state)` × 40 | Decode loop: one token per step, fed back |
-| Start times × ensemble members in one batch | Requests / samples in one batch |
-| Batch-1 latency of one rollout | Per-request decode latency |
-| Model steps/s at large batch | Tokens/s in batched serving |
-| Small kernels per step → idle GPU at batch 1 | Launch-bound decode at small batch |
-| CUDA graphs for the loop (Step 5) | CUDA graphs for decode (vLLM, TensorRT-LLM) |
-| BF16/FP16 + accuracy gate vs FP32 reference | FP8/INT8 quantization with eval gates |
-| ONNX → TensorRT engine (Step 5) | TensorRT-LLM engines |
-| Roofline: FLOPs/byte vs measured ridge point | Memory-bound decode, compute-bound prefill |
-| Sharded backtest with Ray (Step 8) | Sharded offline batch inference / evals |
-| ViT over 512 patch tokens | Transformer over text tokens |
+| `state = model(state)`, 40 times | one token per step, fed back as input |
+| start days × ensemble copies in a batch | requests × samples in a batch |
+| time for a forecast on its own | time per output token for a request |
+| model steps per second at large batch | tokens per second in batched serving |
+| GPU idle at small batch: many small kernels | launch-bound decode at small batch |
+| CUDA graphs for the loop | CUDA graphs for decode (vLLM, TensorRT-LLM) |
+| BF16/FP16 with a score check against FP32 | FP8/INT8 quantization with eval gates |
+| ONNX → TensorRT engine | TensorRT-LLM engines |
+| FLOPs per byte vs the measured GPU | memory-bound decode, compute-bound prefill |
+| sharded backtest with Ray | sharded offline batch inference and evals |
+| ViT over 512 map patches | transformer over text tokens |
 
-## Case study: weather forecast backtesting
+---
 
-Re-run a forecast model from many past start dates and score every step against what happened.
-Long rollouts (errors compound), very many start points, ensembles that multiply the work, and
-a strict metric (WeatherBench 2) that catches any optimization that changes the answer.
+## 9. Limits
 
-## Limitations
+- All measurements come from a laptop GPU (RTX 3060 Laptop, 6 GB) that slows down when hot;
+  the temperature is recorded with each run. Other GPUs are measured or estimated later.
+- The model is small and the grid is coarse (64 × 32). "Typical weather" beats it at the
+  longest leads and for the 10 m winds.
+- The ensemble uses simple random noise on the starting state; it tests the cost of
+  ensembles, not a calibrated probabilistic forecast.
+- The model is trained on 6-hour steps only, which limits long-range skill.
+- Speed numbers so far are for plain FP32 PyTorch; the speed-ups come next.
 
-- One laptop GPU (6 GB, power/thermal-limited); other GPUs measured or predicted in Step 7.
-- Small, coarse model (64 × 32); climatology wins at the longest leads and for 10 m winds.
-- Simple Gaussian ensemble perturbations (spread < error); exercises the ensemble cost path.
-- Single-step training only; FP32 eager baseline only so far.
+---
 
-## Reproducibility and logging
+## 10. How to reproduce
 
-Every command is a logged run ([`runlog.py`](src/rollout_engine/runlog.py)): full console
-capture to `logs/stepN/`, results + manifest (git commit, config, seeds, package versions, GPU
-UUID, duration) to `results/stepN/`, one row in [RUN_LOG.md](RUN_LOG.md). Checkpoints are
-pinned by SHA-256. Pinned environment: [`pyproject.toml`](pyproject.toml),
-[`requirements-lock.txt`](requirements-lock.txt). Mistakes and large files:
-[RUN_LOG.md](RUN_LOG.md).
+```bash
+bash scripts/setup_env.sh && source ~/venvs/rollout-engine/bin/activate   # WSL2 Ubuntu + NVIDIA GPU
+pytest
+rollout-engine hardware && rollout-engine calibrate                        # step 0
+rollout-engine data prepare && rollout-engine data check                   # step 1
+rollout-engine train                                                       # step 2
+rollout-engine rollout --config configs/rollout/reference_fp32_ens5.yaml --save-reference
+rollout-engine rollout --config configs/rollout/reference_fp32_single.yaml --save-reference
+rollout-engine compare <results/step3/run-A> <results/step3/run-B>         # step 3
+rollout-engine gif
+rollout-engine bench --config configs/bench/baseline_fp32.yaml --ladder    # step 4
+rollout-engine report                                                      # rebuild this page
+```
+
+A new training run gives a new checkpoint; point the rollout and bench configs at it
+(`checkpoint` and `checkpoint_sha256`).
+
+**Everything is logged.** Each command writes its full console output to `logs/stepN/`, its
+results and a manifest (git commit, config, seeds, package versions, GPU, duration) to
+`results/stepN/`, and one row to [RUN_LOG.md](RUN_LOG.md), which also lists the mistakes
+found along the way and the large files kept out of git. Checkpoints are pinned by SHA-256.
+Exact package versions: [`requirements-lock.txt`](requirements-lock.txt).
 
 <details>
-<summary>Runs this README is built from</summary>
+<summary><b>Runs this page is built from (click to open)</b></summary>
 
 <!-- report:runs -->
 | Step | Run | Status | Log |
@@ -335,72 +481,36 @@ pinned by SHA-256. Pinned environment: [`pyproject.toml`](pyproject.toml),
 | step0 | `2026-11-29_10-59-26_hardware` | ok | [log](logs/step0/2026-11-29_10-59-26_hardware.log) |
 | step0 | `2026-11-29_11-01-51_calibrate` | ok | [log](logs/step0/2026-11-29_11-01-51_calibrate.log) |
 | step1 | `2026-11-29_11-57-07_data_prepare` | ok | [log](logs/step1/2026-11-29_11-57-07_data_prepare.log) |
-| step1 | `2026-11-29_12-05-01_data_check` | ok | [log](logs/step1/2026-11-29_12-05-01_data_check.log) |
+| step1 | `2026-11-29_16-43-28_data_check` | ok | [log](logs/step1/2026-11-29_16-43-28_data_check.log) |
 | step2 | `2026-11-29_12-20-47_train_vit_small` | ok | [log](logs/step2/2026-11-29_12-20-47_train_vit_small.log) |
 | step3 | `2026-11-29_13-49-03_rollout_reference_fp32_ens5` | ok | [log](logs/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5.log) |
 | step3 | `2026-11-29_13-51-37_rollout_reference_fp32_ens5` | ok | [log](logs/step3/2026-11-29_13-51-37_rollout_reference_fp32_ens5.log) |
 | step3 | `2026-11-29_13-56-14_compare` | ok | [log](logs/step3/2026-11-29_13-56-14_compare.log) |
 | step3 | `2026-11-29_13-56-23_rollout_reference_fp32_single` | ok | [log](logs/step3/2026-11-29_13-56-23_rollout_reference_fp32_single.log) |
-| step3 | `2026-11-29_16-12-15_rollout_gif` | ok | [log](logs/step3/2026-11-29_16-12-15_rollout_gif.log) |
+| step3 | `2026-11-29_16-48-04_rollout_gif` | ok | [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) |
 | step4 | `2026-11-29_14-08-48_bench_baseline_fp32_eager` | ok | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) |
 <!-- /report:runs -->
 
 </details>
 
-## Reproduce everything
-
-```bash
-bash scripts/setup_env.sh && source ~/venvs/rollout-engine/bin/activate
-pytest
-rollout-engine hardware && rollout-engine calibrate                      # Step 0
-rollout-engine data prepare && rollout-engine data check                 # Step 1
-rollout-engine train                                                     # Step 2
-rollout-engine rollout --config configs/rollout/reference_fp32_ens5.yaml --save-reference
-rollout-engine rollout --config configs/rollout/reference_fp32_single.yaml --save-reference
-rollout-engine compare <results/step3/run-A> <results/step3/run-B>       # Step 3
-rollout-engine gif
-rollout-engine bench --config configs/bench/baseline_fp32.yaml --ladder  # Step 4
-rollout-engine report                                                    # rebuild this README
-```
-
-A new training run gives a new checkpoint: update `checkpoint` / `checkpoint_sha256` in the
-rollout and bench configs.
-
-## Repository layout
+### Repository map
 
 ```
-configs/            data, training, rollout, benchmark and report configs (YAML)
+configs/            data, training, rollout, benchmark and report settings (YAML)
 src/rollout_engine/
   runlog.py         run logger: log capture, manifests, RUN_LOG.md
-  bench/            calibration (Step 0), rollout benchmarks (Step 4), GPU monitor
+  bench/            GPU calibration, rollout benchmarks, GPU monitor
   data/             ERA5 download, cache, normalization, climatology, loader
-  models/           StepModel interface, registry, checkpoints, ViT, persistence
-  engine/           rollout engine, precision modes, score shards, comparison
-  scoring.py        WeatherBench 2 RMSE / ACC with latitude weights
-  training.py       training loop + validation against baselines
-  report.py         README tables and figures from saved results
-tests/              unit + integration tests (fake WeatherBench 2 data, no network)
-logs/ results/      every run's log, results and manifest; results/reference, results/perf
-docs/figures/       figures used here (all generated or copied from results/)
+  models/           model interface, registry, checkpoints, ViT, persistence
+  engine/           rollout engine, precision modes, score files, comparison
+  scoring.py        WeatherBench 2 RMSE / ACC
+  training.py       training loop and validation against baselines
+  report.py         this page's tables and figures, from saved results
+tests/              unit and integration tests (fake data, no network)
+logs/ results/      every run's log, results and manifest
+docs/figures/       the figures on this page
 RUN_LOG.md          one row per run, mistakes found and fixed, large files
 ```
-
-## Roadmap
-
-| Step | What | Status |
-|---|---|---|
-| 0 | Environment, run logging, hardware calibration | ✅ |
-| 1 | Case-study data (ERA5, WeatherBench 2) | ✅ |
-| 2 | Model interface + small ViT forecaster | ✅ |
-| 3 | Rollout + streaming scoring harness, FP32 reference | ✅ |
-| 4 | Baseline performance | ✅ |
-| 5 | Optimization ladder: batch sweep, BF16, compile, CUDA graphs, data overlap, TensorRT | next |
-| 6 | Profiling (PyTorch profiler, Nsight) and roofline | |
-| 7 | Performance model; validate on Kaggle/Colab GPUs; predict H100 / B200 / Rubin | |
-| 8 | Distributed inference with Ray | |
-| 9 | Docker, GitHub Actions, Kubernetes (KubeRay on kind), Slurm | |
-| 10 | Observability, CI smoke test, README evidence checker | |
-| 11 | Final results write-up | |
 
 ## License
 

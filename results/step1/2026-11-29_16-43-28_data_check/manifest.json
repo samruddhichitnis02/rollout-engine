@@ -1,0 +1,213 @@
+{
+  "run_id": "2026-11-29_16-43-28_data_check",
+  "step": "step1",
+  "name": "data_check",
+  "status": "ok",
+  "started_at": "2026-11-29T16:43:28-08:00",
+  "command": "rollout-engine data check",
+  "config": {
+    "name": "era5_64x32",
+    "source": "gs://weatherbench2/datasets/era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr",
+    "climatology": "gs://weatherbench2/datasets/era5-hourly-climatology/1990-2019_6h_64x32_equiangular_conservative.zarr",
+    "cache_dir": "/home/sam02/data/rollout-engine/era5_64x32",
+    "time_step_hours": 6,
+    "channels": [
+      {
+        "short": "z500",
+        "variable": "geopotential",
+        "level": 500
+      },
+      {
+        "short": "t850",
+        "variable": "temperature",
+        "level": 850
+      },
+      {
+        "short": "t2m",
+        "variable": "2m_temperature",
+        "level": null
+      },
+      {
+        "short": "u10",
+        "variable": "10m_u_component_of_wind",
+        "level": null
+      },
+      {
+        "short": "v10",
+        "variable": "10m_v_component_of_wind",
+        "level": null
+      }
+    ],
+    "static": [
+      {
+        "short": "lsm",
+        "variable": "land_sea_mask",
+        "level": null
+      },
+      {
+        "short": "orography",
+        "variable": "geopotential_at_surface",
+        "level": null
+      }
+    ],
+    "splits": {
+      "train": [
+        1979,
+        2017
+      ],
+      "val": [
+        2018,
+        2019
+      ],
+      "test": [
+        2020,
+        2020
+      ]
+    },
+    "config_file": "configs/data/era5_64x32.yaml"
+  },
+  "seeds": {},
+  "git": {
+    "commit": "bc7c54f83448023dce9c045a1b2112318646027f",
+    "branch": "main",
+    "dirty": true,
+    "uncommitted_files": [
+      "src/rollout_engine/data/plots.py"
+    ]
+  },
+  "python": "3.12.3",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "packages": {
+    "key": {
+      "rollout-engine": "0.1.0",
+      "torch": "2.15.0",
+      "triton": "3.9.0",
+      "numpy": "2.5.5",
+      "matplotlib": "3.11.2",
+      "pyyaml": "6.0.4"
+    },
+    "all": [
+      "aiohappyeyeballs==2.7.1",
+      "aiohttp==3.14.5",
+      "aiosignal==1.4.0",
+      "ast_serialize==0.13.1",
+      "attrs==26.1.0",
+      "certifi==2026.11.20",
+      "cffi==2.1.1",
+      "charset-normalizer==3.5.3",
+      "contourpy==1.4.0",
+      "cryptography==50.0.2",
+      "cuda-bindings==13.5.0",
+      "cuda-pathfinder==1.9.1",
+      "cuda-toolkit==13.2.2",
+      "cycler==0.12.1",
+      "decorator==5.3.2",
+      "donfig==0.8.1.post1",
+      "filelock==4.3.2",
+      "fonttools==4.69.1",
+      "frozenlist==1.8.0",
+      "fsspec==2026.9.0",
+      "gcsfs==2026.10.1",
+      "google-api-core==2.44.0",
+      "google-auth-oauthlib==1.5.0",
+      "google-auth==2.63.1",
+      "google-cloud-core==2.8.0",
+      "google-cloud-storage-control==1.17.0",
+      "google-cloud-storage==3.17.2",
+      "google-crc32c==1.9.0",
+      "google-resumable-media==2.11.0",
+      "googleapis-common-protos==1.76.0",
+      "grpc-google-iam-v1==0.14.6",
+      "grpcio-status==1.85.4",
+      "grpcio==1.85.4",
+      "idna==3.20",
+      "iniconfig==2.3.1",
+      "Jinja2==3.1.6",
+      "kiwisolver==1.5.1",
+      "librt==0.17.0",
+      "MarkupSafe==3.0.4",
+      "matplotlib==3.11.2",
+      "mpmath==1.3.0",
+      "msgspec==0.23.0",
+      "multidict==7.2.1",
+      "mypy==2.4.1",
+      "mypy_extensions==1.2.0",
+      "networkx==3.7",
+      "numcodecs==0.17.1",
+      "numpy==2.5.5",
+      "nvidia-cublas==13.4.1.3",
+      "nvidia-cuda-cccl==13.3.5.0.6",
+      "nvidia-cuda-cupti==13.2.86",
+      "nvidia-cuda-nvrtc==13.2.86",
+      "nvidia-cuda-runtime==13.2.86",
+      "nvidia-cudnn-cu13==9.26.0.51",
+      "nvidia-cufft==12.2.0.57",
+      "nvidia-cufile==1.17.1.22",
+      "nvidia-cusolver==12.2.0.11",
+      "nvidia-cusparse==12.7.10.12",
+      "nvidia-cusparselt-cu13==0.8.1",
+      "nvidia-ml-py==13.615.71",
+      "nvidia-nccl-cu13==2.30.7",
+      "nvidia-nvjitlink==13.5.37",
+      "nvidia-nvshmem-cu13==3.7.2",
+      "nvidia-nvtx==13.2.86",
+      "oauthlib==4.0.1",
+      "opentelemetry-api==1.45.2",
+      "packaging==26.4",
+      "pandas-stubs==3.1.0.261029",
+      "pandas==3.1.1",
+      "pathspec==1.1.1",
+      "pillow==13.0.0",
+      "pip==26.3",
+      "pluggy==1.7.0",
+      "propcache==0.5.4",
+      "proto-plus==1.29.0",
+      "protobuf==7.36.2",
+      "pyarrow==26.0.1",
+      "pyasn1==0.6.5",
+      "pyasn1_modules==0.4.2",
+      "pycparser==3.12",
+      "Pygments==2.21.0",
+      "pyparsing==3.3.3",
+      "pytest==9.2.0",
+      "python-dateutil==4.0.0",
+      "PyYAML==6.0.4",
+      "requests-oauthlib==2.0.0",
+      "requests==2.34.2",
+      "rollout-engine==0.1.0",
+      "ruff==0.17.6",
+      "setuptools==84.2.1",
+      "sympy==1.14.0",
+      "torch==2.15.0",
+      "triton==3.9.0",
+      "types-PyYAML==6.0.12.20261122",
+      "typing_extensions==4.16.0",
+      "tzdata==2026.6",
+      "urllib3==2.8.0",
+      "wheel==0.48.0",
+      "xarray==2026.9.0",
+      "yarl==1.25.1",
+      "zarr==3.4.2"
+    ]
+  },
+  "gpu": {
+    "cuda_available": true,
+    "torch_device_index": 0,
+    "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "uuid": "GPU-20606811-3bb2-e6b5-ec74-b477d9c1d1d8",
+    "total_memory_gib": 6.0,
+    "compute_capability": "8.6",
+    "multiprocessors": 30,
+    "cuda_runtime": "13.2",
+    "driver_version": "610.91"
+  },
+  "log": "logs/step1/2026-11-29_16-43-28_data_check.log",
+  "finished_at": "2026-11-29T16:44:10-08:00",
+  "duration_s": 42.209,
+  "summary": "Loader OK: train [56980, 5, 32, 64], val [2920, 5, 32, 64], test [1464, 5, 32, 64] float32; normalized train mean within 0.0000 of 0 and std within 0.0000 of 1; cache 2.40 GiB",
+  "error": null,
+  "outputs": [
+    "results/step1/2026-11-29_16-43-28_data_check/data_check.json",
+    "results/step1/2026-11-29_16-43-28_data_check/first_test_step.png"
+  ]
+}

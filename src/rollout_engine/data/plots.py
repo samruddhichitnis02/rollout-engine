@@ -21,7 +21,7 @@ def plot_fields(
 ) -> Figure:
     """One small map per channel. Winds (can be negative) use a diverging scale centred on 0."""
     n = len(names)
-    fig = Figure(figsize=(3.6 * n, 3.0))
+    fig = Figure(figsize=(4.0 * n, 2.6))
     axes = fig.subplots(1, n, squeeze=False)[0]
     extent = (
         float(longitude[0]),
@@ -50,7 +50,7 @@ def plot_fields(
                 cmap="Blues",
                 aspect="auto",
             )
-        cbar = fig.colorbar(image, ax=ax, orientation="horizontal", pad=0.3, fraction=0.06)
+        cbar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.03)  # vertical, beside the map
         cbar.ax.tick_params(labelsize=7, colors=TEXT_MUTED)
         cbar.set_label(unit or "", fontsize=8, color=TEXT_MUTED)
         ax.set_title(name, fontsize=10, color=TEXT, loc="left")

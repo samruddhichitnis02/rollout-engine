@@ -49,7 +49,7 @@ def cmd_gif(config_path: Path, start: str, channels: list[str], device_name: str
             model, data, int(matches[0]), cfg.steps, channels, mean, cfg.precision, device
         )
         units = {c["short"]: c.get("units") for c in cache.meta["channels"]}
-        title = f"Single {cfg.precision.upper()} rollout from {start} UTC"
+        title = f"10-day forecast from {start.replace('T', ' ')} UTC ({cfg.precision.upper()})"
         gif = save_gif(
             frames,
             run.results_dir / "rollout.gif",

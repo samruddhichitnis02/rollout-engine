@@ -1,0 +1,29 @@
+[run] 2026-11-29_16-43-28_data_check  step=step1  started=2026-11-29T16:43:28-08:00
+[run] log:     logs/step1/2026-11-29_16-43-28_data_check.log
+[run] results: results/step1/2026-11-29_16-43-28_data_check/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+channels: ['z500', 't850', 't2m', 'u10', 'v10']
+
+[train] years [1979, 2017]  shape [56980, 5, 32, 64]  torch.float32
+  time 1979-01-01T00:00:00.000000000 -> 2017-12-31T18:00:00.000000000, finite: True
+  normalized mean per channel: [0.0, 0.0, -0.0, 0.0, -0.0]
+  normalized std  per channel: [1.0, 1.0, 1.0, 1.0, 1.0]
+  next-step pairs: 56979, input [5, 32, 64] -> target [5, 32, 64]
+
+[val] years [2018, 2019]  shape [2920, 5, 32, 64]  torch.float32
+  time 2018-01-01T00:00:00.000000000 -> 2019-12-31T18:00:00.000000000, finite: True
+  normalized mean per channel: [0.0326, 0.037, 0.0289, -0.0071, 0.0023]
+  normalized std  per channel: [0.9997, 0.9901, 0.9886, 1.0015, 1.0033]
+  next-step pairs: 2919, input [5, 32, 64] -> target [5, 32, 64]
+
+[test] years [2020, 2020]  shape [1464, 5, 32, 64]  torch.float32
+  time 2020-01-01T00:00:00.000000000 -> 2020-12-31T18:00:00.000000000, finite: True
+  normalized mean per channel: [0.0318, 0.0446, 0.0346, 0.0058, 0.0022]
+  normalized std  per channel: [1.0244, 0.9867, 0.9865, 1.0135, 1.0149]
+  next-step pairs: 1463, input [5, 32, 64] -> target [5, 32, 64]
+
+climatology [366, 4, 5, 32, 64], static [2, 32, 64]
+cache size: 2.40 GiB at ~/data/rollout-engine/era5_64x32
+
+Loader OK: train [56980, 5, 32, 64], val [2920, 5, 32, 64], test [1464, 5, 32, 64] float32; normalized train mean within 0.0000 of 0 and std within 0.0000 of 1; cache 2.40 GiB
+[run] ok after 42.21 s
