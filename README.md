@@ -8,15 +8,15 @@ scaled out with Ray. Case study: weather forecast backtesting.**
 ![hardware](https://img.shields.io/badge/measured%20on-RTX%203060%20Laptop%20GPU%2C%206%20GB-lightgrey)
 ![stack](https://img.shields.io/badge/PyTorch-2.15%20%2B%20CUDA%2013.2-orange)
 
-**The problem.** Some models work step by step: they predict the next moment, then use their
-own prediction to predict the moment after that. A language model does this one word at a
-time; a weather model does it six hours at a time. Running millions of these steps is what
-makes this kind of inference slow and expensive.
+**The problem.** Some AI models make predictions one step at a time. They predict the next
+moment, then feed that prediction back in to predict the moment after. A chatbot does this
+one word at a time. A weather model does it six hours at a time. Running millions of these
+steps is slow and costs a lot of GPU time.
 
-**What this is.** An engine that runs those step-by-step forecasts in large batches on a GPU,
-scores every step as it goes, measures exactly how fast it runs, and then speeds it up one
-change at a time. The test case: re-running a small weather model over a whole year of real
-weather and checking every forecast against what actually happened.
+**What this project does.** It runs many of these step-by-step forecasts at once on a GPU,
+checks every step against real data, measures how fast it runs, and then makes it faster one
+change at a time. The test case is a small weather model: make a 10-day forecast from every
+day of a whole year and check each one against the weather that really happened.
 
 > **Jump to:** [Result in one minute](#1-the-result-in-one-minute) ·
 > [What we did](#2-what-we-did-in-order) · [The GPU](#3-the-gpu-measured-not-assumed) ·
@@ -26,8 +26,8 @@ weather and checking every forecast against what actually happened.
 > [Speed-up 1: batch size](#8-speed-up-1-how-many-forecasts-at-once) ·
 > [Reproduce](#9-how-to-reproduce)
 
-Every number on this page is read from a saved results file by `rollout-engine report` and
-links to the log of the run that produced it. Nothing is typed in by hand.
+Every number on this page comes from a saved result file (`rollout-engine report` fills them
+in) and links to the log of the run that made it. No number is typed in by hand.
 
 ---
 
@@ -36,28 +36,28 @@ links to the log of the run that produced it. Nothing is typed in by hand.
 <!-- report:headline -->
 |  | Number |
 |---|---|
-| 10-day forecasts scored on the test year 2020 | **1,780** (356 start days × 5 ensemble copies, 71,200 model steps) |
-| Same job run twice: identical scores | **213,600 of 213,600**, bit for bit |
-| Forecast error at 5 days (z500): model vs 'no change' vs 'typical weather' | **708** vs 1025 vs 800 m²/s² |
-| Speed, 80 forecasts at a time | **543 model steps/s** = 13.6 10-day forecasts per second |
-| Time for a forecast run on its own | **216 ms** for 40 steps |
-| GPU working time, forecasts run one at a time | **53 %** (the rest is spent waiting for Python) |
+| 10-day forecasts made and checked for the test year 2020 | **1,780** (356 start days × 5 slightly different copies, 71,200 model steps) |
+| Same job run twice: scores that match exactly | **213,600 of 213,600**, bit for bit |
+| Error after 5 days (z500, lower is better): model vs 'no change' vs 'typical weather' | **708** vs 1025 vs 800 m²/s² |
+| Speed with 80 forecasts at a time | **543 model steps per second** = 13.6 ten-day forecasts per second |
+| Time for one forecast on its own | **216 ms** for 40 steps (10 days) |
+| Share of time the GPU is busy, one forecast at a time | **53 %** (the rest of the time it waits for Python) |
 | GPU memory used | **0.45 GB** of 6 GB |
-| Fastest batch size for the real job (speed-up 1) | **80** forecasts at a time; bigger batches are not faster in FP32 |
+| Best number of forecasts at once (speed-up 1) | **80**; running more at once is not faster |
 <!-- /report:headline -->
 
 **Three things to remember**
 
 <!-- report:takeaways -->
-1. **The engine is correct and repeatable.** 213,600 scores, computed twice, match to the last bit.
-2. **The small model is useful for about 5 days** (z500 stays at ACC ≥ 0.6), against 1.5 days for a 'no change' forecast; after about 6 days, 'typical weather for the date' becomes the better guess.
-3. **Running more forecasts at once stops helping early.** The GPU works 53 % of the time at batch 1 and 99.9 % at batch 80; from batch 16 up it is busy at least 99.6 % of the time, so in FP32 the limit is the speed of the math itself, not the batch size.
+1. **The engine gives the same answer every time.** 213,600 scores, computed twice, match exactly.
+2. **The small model gives useful forecasts for about 5 days** (ACC ≥ 0.6 for z500). A 'no change' guess is useful for only 1.5 days. After about 6 days, 'typical weather for the date' becomes the better guess.
+3. **Running more forecasts at once helps only up to a point.** With 1 forecast the GPU is busy 53 % of the time. With 16 or more it is busy at least 99.6 % of the time, so adding more does not make it faster: the limit is how fast the GPU can do 32-bit math.
 <!-- /report:takeaways -->
 
 <!-- report:gif -->
 ![Model forecast vs real weather, 10 days](docs/figures/rollout.gif)
 
-*A 10-day forecast started on 2020-01-01, the first day of the test year (not hand-picked), at full precision (FP32). Left: the real weather (ERA5). Middle: the model's forecast. Right: forecast minus real. The error grows slowly as the forecast gets further from its start; at +240 h it is 780 m²/s² for z500 and 3.21 K for 2 m temperature.* [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) · [manifest](results/step3/2026-11-29_16-48-04_rollout_gif/manifest.json) · [frame_rmse.csv](results/step3/2026-11-29_16-48-04_rollout_gif/frame_rmse.csv)
+*A 10-day forecast starting on 2020-01-01, the first day of the test year (not picked by hand). Left: the real weather. Middle: the model's forecast. Right: the difference. The error grows slowly the further ahead the forecast goes. After 240 hours it is 780 m²/s² for z500 and 3.21 K for 2 m temperature.* [log](logs/step3/2026-11-29_16-48-04_rollout_gif.log) · [manifest](results/step3/2026-11-29_16-48-04_rollout_gif/manifest.json) · [frame_rmse.csv](results/step3/2026-11-29_16-48-04_rollout_gif/frame_rmse.csv)
 <!-- /report:gif -->
 
 ---
@@ -75,16 +75,16 @@ flowchart LR
 
 | Step | What happened | Where |
 |---|---|---|
-| 0 | Built the run logger (every command saves its log, results and a manifest), measured the GPU's real peak speed | [`runlog.py`](src/rollout_engine/runlog.py), [`bench/peaks.py`](src/rollout_engine/bench/peaks.py) |
-| 1 | Downloaded 42 years of ERA5 weather (WeatherBench 2), split by year, cached locally | [`data/`](src/rollout_engine/data) |
-| 2 | Wrote a plug-in model interface and trained a small Vision Transformer to predict the weather 6 hours ahead | [`models/`](src/rollout_engine/models), [`training.py`](src/rollout_engine/training.py) |
-| 3 | Built the rollout engine: 10-day forecasts from every day of 2020, scored at every step, with ensembles | [`engine/`](src/rollout_engine/engine) |
-| 4 | Measured speed, latency, memory and GPU usage with a careful benchmark | [`bench/rollout_bench.py`](src/rollout_engine/bench/rollout_bench.py) |
-| 5 | Speed-ups, one change at a time, each checked against the FP32 forecasts. Speed-up 1: batch size | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py) |
+| 0 | Set up logging (every command saves its output, results and settings) and measured the GPU's real top speed | [`runlog.py`](src/rollout_engine/runlog.py), [`bench/peaks.py`](src/rollout_engine/bench/peaks.py) |
+| 1 | Downloaded 42 years of real weather data (ERA5), split it by year and saved it locally | [`data/`](src/rollout_engine/data) |
+| 2 | Trained a small Vision Transformer to predict the weather 6 hours ahead. Any other model can be plugged in | [`models/`](src/rollout_engine/models), [`training.py`](src/rollout_engine/training.py) |
+| 3 | Built the engine: a 10-day forecast from every day of 2020, 5 copies each, every step checked | [`engine/`](src/rollout_engine/engine) |
+| 4 | Measured speed, time per forecast, memory and how busy the GPU is | [`bench/rollout_bench.py`](src/rollout_engine/bench/rollout_bench.py) |
+| 5 | Made it faster, one change at a time, checking every time that the forecasts stay the same. Speed-up 1: how many forecasts run at once | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py) |
 
 ![Wall time per stage](docs/figures/pipeline_times.png)
 
-*How long each stage took on the laptop GPU. Training is the only long one.*
+*How long each step took on the laptop. Only training takes long.*
 
 ### How the engine works
 
@@ -97,56 +97,57 @@ flowchart LR
     D --> E["Score every step<br/>against ERA5"]
     E --> F[("Score files")]
     C --> G["Speed<br/>benchmark"]
-    G --> H[("Ladder table")]
+    G --> H[("Speed table")]
 ```
 
-- **Any model plugs in.** Anything that maps `state(t) → state(t+1)` registers by name
-  ([`models/base.py`](src/rollout_engine/models/base.py)). The engine never depends on the
-  architecture.
-- **Only the model's own output is fed back.** The real weather is used for scoring only.
-- **Forecasts are never stored.** Each step is scored the moment it is produced
-  (WeatherBench 2 definitions of RMSE and ACC), then thrown away.
-- **Precision is explicit.** `fp32` forces true FP32 for matmuls *and* convolutions
-  (PyTorch quietly uses TF32 for convolutions by default). `tf32`, `bf16`, `fp16` are opt-in.
-- **Results never depend on batch size.** Ensemble noise comes from a per-start-date random
-  stream, so splitting the work across batches or workers changes nothing.
+- **Any model works.** Any model that takes the weather now and returns the weather 6 hours
+  later can be plugged in by name ([`models/base.py`](src/rollout_engine/models/base.py)).
+- **The model only sees its own predictions.** The real weather is used only to check them.
+- **Forecasts are not saved.** Each step is checked right away (RMSE and ACC, as defined by
+  WeatherBench 2) and then thrown away, so memory and disk use stay small.
+- **The number format is chosen on purpose.** `fp32` means real 32-bit math everywhere
+  (PyTorch otherwise quietly uses a less exact format for some layers). `tf32`, `bf16` and
+  `fp16` must be turned on by choice.
+- **Splitting the work does not change the answer.** The random noise for each start day is
+  fixed, so the same forecasts come out however the work is split up.
 
 ---
 
 ## 3. The GPU, measured not assumed
 
-Spec sheets quote the desktop chip. This is a laptop GPU with power and heat limits, so its
-real peak speed was measured first; later roofline and cost estimates use these numbers.
+A laptop GPU has less power and cooling than the desktop version on the spec sheet, so we
+measured its real top speed first. Later speed and cost estimates use these numbers.
 
 ![Hardware calibration](docs/figures/calibration.png)
 
-*Left: dense matmul speed in four number formats (16-bit math is about 3× faster than FP32).
-Right: memory speed inside the GPU (about 314 GB/s) and over PCIe (about 13 GB/s).*
+*Left: how fast the GPU multiplies large matrices with four number formats (16-bit is about
+3× faster than 32-bit). Right: how fast data moves inside the GPU (about 314 GB/s) and
+between the computer and the GPU (about 13 GB/s).*
 
 <details>
 <summary><b>Full calibration numbers (click to open)</b></summary>
 
 <!-- report:calibration -->
-**Dense matmul** (square N×N, FLOPs = 2N³; peak = best median over N = 1024…8192). Measured (RTX 3060 Laptop GPU).
+**Matrix multiply speed** (two N×N matrices, N = 1024 to 8192; we report the best size). Measured (RTX 3060 Laptop GPU).
 
-| Precision | Peak TFLOPS | Range over trials | At size | Rel. error vs FP64 |
+| Number format | Top speed, TFLOPS | Slowest–fastest run | Matrix size | Error vs 64-bit |
 |---|---|---|---|---|
 | FP32 | **8.56** | 8.48–8.60 | 8192 N | 2.6e-07 |
 | TF32 | **13.25** | 13.16–13.40 | 8192 N | 2.9e-04 |
 | FP16 | **26.26** | 25.90–26.44 | 8192 N | 3.6e-04 |
 | BF16 | **26.61** | 26.18–26.78 | 8192 N | 2.9e-03 |
 
-**Memory and transfer bandwidth.**
+**How fast data moves.**
 
-| Transfer | GB/s | Range over trials | At size |
+| Copy | GB/s | Slowest–fastest run | Data size |
 |---|---|---|---|
-| GPU memory copy (read + write) | **313.6** | 313.1–313.8 | 1024 MiB |
-| Host → GPU, pinned (PCIe) | **12.9** | 12.7–13.0 | 256 MiB |
-| GPU → host, pinned (PCIe) | **13.1** | 13.0–13.1 | 256 MiB |
+| Inside GPU memory | **313.6** | 313.1–313.8 | 1024 MiB |
+| Computer → GPU (PCIe) | **12.9** | 12.7–13.0 | 256 MiB |
+| GPU → computer (PCIe) | **13.1** | 13.0–13.1 | 256 MiB |
 
-**Roofline ridge point** = peak FLOP/s ÷ copy bandwidth: a kernel must do at least this many FLOPs per byte of memory traffic to be compute-bound. *Derived from the two measured numbers above.*
+**Math per byte needed to keep the GPU busy** = top math speed ÷ memory speed. A GPU task that does less math than this per byte it reads waits on memory, not on math. *Worked out from the two tables above.*
 
-| Precision | FLOPs per byte |
+| Number format | Math (FLOPs) per byte |
 |---|---|
 | FP32 | 27 |
 | TF32 | 42 |
@@ -162,15 +163,18 @@ Evidence: [log](logs/step0/2026-11-29_11-01-51_calibrate.log) · [manifest](resu
 
 ## 4. The data
 
-ERA5 is a record of the Earth's past weather. We use the 64 × 32 grid version from
-[WeatherBench 2](https://weatherbench2.readthedocs.io/en/latest/data-guide.html), a snapshot
-every 6 hours, five fields per grid box: air pressure height (z500), temperature at 1.5 km
-(t850), temperature at 2 m (t2m), and the two wind components at 10 m (u10, v10).
+ERA5 is a record of the Earth's past weather. We use the small version from
+[WeatherBench 2](https://weatherbench2.readthedocs.io/en/latest/data-guide.html): the world
+split into a 64 × 32 grid, one snapshot every 6 hours, and five values in each grid box:
+- **z500**: the height of the 500 hPa pressure level (about 5.5 km up)
+- **t850**: the temperature about 1.5 km up
+- **t2m**: the temperature 2 m above the ground
+- **u10, v10**: the wind 10 m above the ground (east–west and north–south)
 
 ![Data split timeline](docs/figures/data_timeline.png)
 
-*The model learns from 1979–2017, is tuned on 2018–2019, and is graded on 2020, which it never
-sees before the final test.*
+*The model learns from 1979–2017, is tuned on 2018–2019, and is tested on 2020, which it
+never sees before the final test.*
 
 ![First test snapshot](docs/figures/data_first_test_step.png)
 
@@ -180,13 +184,13 @@ sees before the final test.*
 <summary><b>Data tables (click to open)</b></summary>
 
 <!-- report:data -->
-| Split | Years | Snapshots | Tensor (T×C×H×W) | First | Last |
+| Part | Years | Snapshots | Shape (time × fields × lat × lon) | First | Last |
 |---|---|---|---|---|---|
 | Train | 1979–2017 | 56,980 | 56980×5×32×64 | 1979-01-01T00 | 2017-12-31T18 |
 | Val | 2018–2019 | 2,920 | 2920×5×32×64 | 2018-01-01T00 | 2019-12-31T18 |
 | Test | 2020–2020 | 1,464 | 1464×5×32×64 | 2020-01-01T00 | 2020-12-31T18 |
 
-| Channel | ERA5 variable | Units |
+| Field | ERA5 name | Units |
 |---|---|---|
 | z500 | geopotential @ 500 hPa | m**2 s**-2 |
 | t850 | temperature @ 850 hPa | K |
@@ -194,7 +198,7 @@ sees before the final test.*
 | u10 | 10m_u_component_of_wind | m s**-1 |
 | v10 | 10m_v_component_of_wind | m s**-1 |
 
-| Cache size | Download + cache time | Static inputs |
+| Size on disk | Download time | Fixed maps given to the model |
 |---|---|---|
 | 2.40 GiB | 239 s | lsm, orography |
 
@@ -207,8 +211,8 @@ Evidence: [log](logs/step1/2026-11-29_11-57-07_data_prepare.log) · [manifest](r
 
 ## 5. The model
 
-A compact Vision Transformer, the same family of model as an LLM, applied to a weather map
-instead of text ([`models/vit.py`](src/rollout_engine/models/vit.py)).
+A small Vision Transformer, the same kind of model that powers chatbots, but reading a
+weather map instead of text ([`models/vit.py`](src/rollout_engine/models/vit.py)).
 
 ```mermaid
 flowchart LR
@@ -218,23 +222,23 @@ flowchart LR
     H --> O["Next map =<br/>map + change"]
 ```
 
-It predicts the **change** over 6 hours rather than the whole new map, which is easier to
-learn. The output layer starts at zero, so before training the model predicts "no change".
+It predicts how much the weather **changes** in 6 hours, not the whole new map, because that
+is easier to learn. Before training it predicts "no change".
 
 ![Training curve](docs/figures/training_curve.png)
 
-*Error on the training data (blue) and on the unseen validation years (orange) during the
-20-minute training run. The two lines stay together: the model is not memorizing.*
+*Error on the training years (blue) and on years it has not seen (orange) during the
+20-minute training. The two lines stay close, so the model is learning, not memorizing.*
 
 <details>
 <summary><b>Training numbers and validation table (click to open)</b></summary>
 
 <!-- report:training -->
-| Parameters | Steps | Epochs | Training time | Peak GPU memory | Best val loss | Checkpoint sha256 |
+| Parameters | Steps | Epochs | Training time | Peak GPU memory | Best validation loss | Model file fingerprint (sha256) |
 |---|---|---|---|---|---|---|
 | 4,882,708 | 17,800 | 10 | 19.6 min | 0.99 GiB | 0.00542 | `57d543ed42010ca4…` |
 
-| Epoch | Train loss | Val loss | Seconds |
+| Epoch | Training loss | Validation loss | Seconds |
 |---|---|---|---|
 | 1 | 0.02080 | 0.01072 | 115.3 |
 | 2 | 0.00875 | 0.00768 | 115.6 |
@@ -250,10 +254,10 @@ learn. The output layer starts at zero, so before training the model predicts "n
 Evidence: [log](logs/step2/2026-11-29_12-20-47_train_vit_small.log) · [manifest](results/step2/2026-11-29_12-20-47_train_vit_small/manifest.json) · [history.csv](results/step2/2026-11-29_12-20-47_train_vit_small/history.csv)
 <!-- /report:training -->
 
-Validation years 2018–2019, used only to pick the best epoch:
+Error on 2018–2019 (used only to pick the best training round):
 
 <!-- report:val_scores -->
-| Lead | Channel | Model | Persistence | Climatology | Units |
+| Forecast length | Field | Model | No change | Typical weather | Units |
 |---|---|---|---|---|---|
 | 6 h | z500 | **60.17** | 218.55 | 783.35 | m**2 s**-2 |
 | 6 h | t850 | **0.47** | 1.18 | 3.18 | K |
@@ -282,37 +286,38 @@ Lowest RMSE in **bold**. Evidence: [log](logs/step2/2026-11-29_12-20-47_train_vi
 
 ## 6. How good are the forecasts?
 
-Every day of 2020 was used as a starting point for a 10-day forecast, five times each with
-slightly different starting conditions (an *ensemble*). Each forecast is compared against two
-simple guesses: **persistence** ("the weather stays as it is now") and **climatology** ("the
-weather is typical for this date").
+We made a 10-day forecast from every day of 2020. Each one was made five times, starting from
+slightly different versions of the weather (an *ensemble*). Each forecast is compared with two
+simple guesses: **no change** ("the weather stays as it is now") and **typical weather** ("the
+usual weather for this date").
 
 ![RMSE at 1, 3, 5 and 10 days](docs/figures/skill_2020.png)
 
-*Forecast error by lead time. Lower is better. The model (blue) wins clearly up to 5 days.*
+*Forecast error after 1, 3, 5 and 10 days. Lower is better. The model (blue) is clearly best
+up to 5 days.*
 
 ![Model vs baselines](docs/figures/improvement_2020.png)
 
-*The same thing as percentages: how much lower the model's error is than each simple guess.
-Positive = model better. Against climatology the model falls behind after about a week.*
+*The same as percentages: how much smaller the model's error is than each simple guess.
+Above zero = model better. After about a week, "typical weather" beats the model.*
 
 ![Useful-forecast horizon](docs/figures/horizon_2020.png)
 
-*How many days each forecast stays useful (ACC ≥ 0.6, the usual threshold). The model stays
+*How many days each forecast stays useful (ACC ≥ 0.6, the usual cut-off). The model stays
 useful 3 to 10 times longer than "no change".*
 
 ![Scores vs lead time](docs/figures/reference_scores_vs_lead.png)
 
-*Full curves at every 6-hour step. Dashed yellow = how much the five ensemble copies disagree;
-it grows as the forecast gets further out, as it should.*
+*Every 6-hour step. Dashed yellow = how much the five copies disagree with each other. It
+grows the further ahead the forecast goes, as it should.*
 
 <details>
-<summary><b>Score table and determinism check (click to open)</b></summary>
+<summary><b>Score table and repeat-run check (click to open)</b></summary>
 
 <!-- report:reference_scores -->
-Test year 2020: 356 daily start times, 40 steps (10 days), FP32. Ensemble: 5 members. Units as in the data table. Lowest RMSE in **bold**.
+Test year 2020: 356 start days, 10 days each, 32-bit math, 5 copies per start day. Units as in the data table. Lowest error in **bold**.
 
-| Lead | Channel | Ensemble mean | Single forecast | Persistence | Climatology | ACC (ens. mean) | Spread / skill |
+| Forecast length | Field | Average of 5 copies | One forecast | No change | Typical weather | ACC (average) | Spread ÷ error |
 |---|---|---|---|---|---|---|---|
 | 1 day | z500 | 178.90 | **176.86** | 578.48 | 799.88 | 0.975 | 0.34 |
 | 1 day | t850 | 0.98 | **0.98** | 2.72 | 3.24 | 0.952 | 0.26 |
@@ -338,16 +343,16 @@ Test year 2020: 356 daily start times, 40 steps (10 days), FP32. Ensemble: 5 mem
 Evidence: [log](logs/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5.log) · [manifest](results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/manifest.json) · [summary.csv](results/step3/2026-11-29_13-49-03_rollout_reference_fp32_ens5/summary.csv) (ensemble) · [log](logs/step3/2026-11-29_13-56-23_rollout_reference_fp32_single.log) · [manifest](results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single/manifest.json) · [summary.csv](results/step3/2026-11-29_13-56-23_rollout_reference_fp32_single/summary.csv) (single)
 <!-- /report:reference_scores -->
 
-The whole job was run twice with the same settings:
+We ran the whole job twice with the same settings to check that the results match exactly:
 
 <!-- report:determinism -->
-| Run | Rollouts | Model steps | Wall time (scored job) | Precision |
+| Run | Forecasts | Model steps | Time for the whole job | Math |
 |---|---|---|---|---|
-| Reference, 5 members | 1,780 | 71,200 | 137.2 s | fp32 |
-| Reference, rerun | 1,780 | 71,200 | 139.0 s | fp32 |
-| Reference, single forecast | 356 | 14,240 | 28.5 s | fp32 |
+| Reference, 5 copies | 1,780 | 71,200 | 137.2 s | fp32 |
+| Reference, run again | 1,780 | 71,200 | 139.0 s | fp32 |
+| Reference, 1 copy | 356 | 14,240 | 28.5 s | fp32 |
 
-| Scores compared | Bitwise identical | Max relative MSE diff | Max ACC diff |
+| Scores compared | Exactly the same | Largest error difference | Largest ACC difference |
 |---|---|---|---|
 | 213,600 | True | 0 | 0 |
 
@@ -360,54 +365,53 @@ Evidence: [log](logs/step3/2026-11-29_13-56-14_compare.log) · [manifest](result
 
 ## 7. How fast is it, before any speed-ups?
 
-This is the starting line. Every speed-up that follows is measured against it and must give
-the same scores as the FP32 reference above.
+This is the starting speed. Every speed-up is compared with it, and must give the same
+forecasts as the 32-bit results above.
 
-**How it was measured.** Warm-up runs first, then full 40-step forecasts timed with GPU
-events, repeated 10 times; the middle value and the range are reported. GPU memory from the
-CUDA allocator; GPU working time sampled every 100 ms with NVML.
+**How we measured.** A few untimed runs first, to warm up the GPU. Then ten full 40-step
+forecasts, timed on the GPU itself. We report the middle time and the fastest and slowest.
+We also record GPU memory and check every 0.1 s whether the GPU is busy.
 
 ![Baseline performance](docs/figures/baseline_perf.png)
 
-*Left to right: throughput, time per forecast, how much of the time the GPU is working, and
-the cost of scoring. With one forecast at a time the GPU waits almost half the time, because
-each step is many small operations launched one by one from Python.*
+*Left to right: speed, time per forecast, how much of the time the GPU is busy, and the extra
+time for checking the forecasts. With one forecast at a time the GPU sits idle almost half the
+time, because Python sends it many small tasks one by one.*
 
 <!-- report:ladder -->
-| Row | Change | Model steps/s (range) | Rollouts/s | Batch-1 latency, ms (range) | Scored job rollouts/s | Peak mem GiB | GPU util % | GPU power limit, W | Accuracy | Evidence |
+| Row | Change | Model steps per second (range) | Forecasts per second | Time for 1 forecast, ms (range) | Whole job, forecasts per second | GPU memory, GiB | GPU busy % | GPU power limit, W | Accuracy | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | Baseline: FP32 eager | 543.0 (538.7-548.5) | 13.574 | 215.7 (180.2-240.0) | 13.0 | 0.454 | 99.9 | >=103 (Dynamic Boost active; drew 103 W) | is the reference (Step 3) | [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) |
 | 1 | Baseline at 80 W: FP32 eager | 472.3 (471.0-476.4) | 11.806 | 187.2 (183.4-200.5) | 11.518 | 0.454 | 99.9 | 80.00 | is the reference (Step 3) | [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) |
 
-Measured (RTX 3060 Laptop GPU); batch = rollouts per batch; one rollout = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
+Measured (RTX 3060 Laptop GPU). One forecast = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
 <!-- /report:ladder -->
 
 <details>
 <summary><b>Measurement detail (click to open)</b></summary>
 
 <!-- report:perf_detail -->
-| Measurement | Batch | Median | Range (fastest–slowest) | GPU util (mean) | Peak memory |
+| What was timed | Forecasts at once | Middle value | Fastest–slowest | GPU busy | GPU memory |
 |---|---|---|---|---|---|
-| Throughput: one batch of rollouts | 80 | 5.893 s per batch | 5.834–5.941 s | 99.9 % | 0.45 GiB |
-| Latency: one rollout | 1 | 215.7 ms (5.39 ms/step) | 180.2–240.0 ms | 53.0 % | 0.02 GiB |
-| Scored job (copy + rollout + scoring) | 320 total | 13.00 rollouts/s | 24.57–24.65 s | – | – |
+| 80 forecasts at once | 80 | 5.893 s per batch | 5.834–5.941 s | 99.9 % | 0.45 GiB |
+| 1 forecast on its own | 1 | 215.7 ms (5.39 ms/step) | 180.2–240.0 ms | 53.0 % | 0.02 GiB |
+| Whole job (copy + model + scoring) | 320 total | 13.00 forecasts/s | 24.57–24.65 s | – | – |
 <!-- /report:perf_detail -->
 
 </details>
 
-**What this tells us.** With one forecast at a time the GPU waits for Python between small
-operations. With many forecasts at a time it is always busy, and it uses only a small part
-of its memory.
+**What this tells us.** With one forecast at a time the GPU keeps waiting for Python. With
+many at a time it is always busy, and it uses only a small part of its memory.
 
 ---
 
 ## 8. Speed-up 1: how many forecasts at once
 
-**The question.** The GPU can run many forecasts side by side (the *batch size*). Does running
-more of them at once make the job faster?
+**The question.** The GPU can run many forecasts at the same time (this number is called the
+*batch size*). Does running more at once make the job faster?
 
-**How it was tested.** The batch size was doubled step by step (1, 2, 4, … 512) and timed in
-two ways:
+**How we tested it.** We doubled the number step by step (1, 2, 4, … 512) and timed it in two
+ways:
 
 ```mermaid
 flowchart LR
@@ -422,51 +426,51 @@ flowchart LR
     end
 ```
 
-- **Model only:** the starting maps are already in GPU memory; only the model's steps are timed.
-- **Whole job:** everything the real 2020 run does for each batch, all timed.
+- **Model only:** the starting weather is already on the GPU. We time only the model's steps.
+- **Whole job:** everything the real 2020 run does, timed from start to end.
 
 ![Batch size sweep, animated](docs/figures/batch_sweep.gif)
 
-*The batch size grows frame by frame. Blue: model only. Orange: the whole job.*
+*The number of forecasts at once grows frame by frame. Blue: model only. Orange: whole job.*
 
 ![Batch size sweep](docs/figures/batch_sweep.png)
 
-*Left: speed for each batch size. Middle: the full 2020 job (1,780 ten-day forecasts) with
-small and large batches. Right: GPU memory used.*
+*Left: speed for each number. Middle: all of 2020 (1,780 ten-day forecasts) with 10 and with
+80 at a time. Right: GPU memory used.*
 
 **What we found**
 
 <!-- report:batch_findings -->
-1. **Batch 80 was already the fastest for the real job** (457 steps/s). Going bigger does not help: from batch 16 up the GPU is busy at least 99.6 % of the time, so in FP32 the limit is the speed of the math itself.
-2. **Small batches make the real job slower.** Batch 10 took 188 s for all of 2020, batch 80 took 157 s: batch 10 is 20 % slower. Copying and scoring run once per batch, so more batches means more of that work. The model alone does not show this.
-3. **Batch size does not change the forecasts.** Both runs pass the accuracy check below.
-4. **The batch size is picked by a rule, not by hand:** the smallest batch within 95 % of the best speed of the whole job. On a bigger GPU the same command picks a bigger batch. Model alone, best: batch 64 (480 steps/s).
+1. **80 at a time was already the fastest for the real job** (457 steps per second). More does not help: with 16 or more the GPU is already busy at least 99.6 % of the time. The limit is how fast it can do 32-bit math.
+2. **Too few at a time makes the real job slower.** All of 2020 took 188 s with 10 at a time and 157 s with 80 at a time (20 % slower with 10). Copying data and scoring happen once per group, and smaller groups mean more groups. Timing the model alone does not show this.
+3. **The forecasts stay the same.** Both runs pass the accuracy check below.
+4. **The number is picked by a rule, not by hand:** the smallest number that reaches 95 % of the best whole-job speed. On a bigger GPU the same command will pick a bigger number. (Model alone, the best was 64 at a time, 480 steps per second.)
 <!-- /report:batch_findings -->
 
-**Accuracy check.** Every speed-up must give the same forecasts as the FP32 reference.
+**Accuracy check.** Every speed-up must give the same forecasts as the original 32-bit run.
 
 <!-- report:gate_batch -->
-| Full 2020 job (1,780 forecasts, FP32) | Time at 80 W | Same bits as reference | Largest RMSE change | Largest ACC change | Accuracy check |
+| All of 2020 (1,780 forecasts) | Time | Exactly the same numbers | Largest change in error | Largest change in ACC | Result |
 |---|---|---|---|---|---|
-| Batch 10 | 188.4 s | no | 5e-06 % | 6e-08 | **PASS** |
-| Batch 80 (same as reference) | 157.1 s | yes | 0 % | 0 | **PASS** |
+| 10 at a time | 188.4 s | no | 5e-06 % | 6e-08 | **PASS** |
+| 80 at a time (same as reference) | 157.1 s | yes | 0 % | 0 | **PASS** |
 
-Accuracy check: every channel at every lead time (6 h to 10 days) must stay within 0.5 % RMSE and 0.005 ACC of the FP32 reference. Evidence: [log](logs/step5/2026-11-29_17-48-06_gate.log) · [manifest](results/step5/2026-11-29_17-48-06_gate/manifest.json) · [gate.json](results/step5/2026-11-29_17-48-06_gate/gate.json) · [log](logs/step5/2026-11-29_17-51-14_gate.log) · [manifest](results/step5/2026-11-29_17-51-14_gate/manifest.json) · [gate.json](results/step5/2026-11-29_17-51-14_gate/gate.json)
+The rule: for every field and every forecast length (6 hours to 10 days), the error may change by at most 0.5 % and ACC by at most 0.005. Evidence: [log](logs/step5/2026-11-29_17-48-06_gate.log) · [manifest](results/step5/2026-11-29_17-48-06_gate/manifest.json) · [gate.json](results/step5/2026-11-29_17-48-06_gate/gate.json) · [log](logs/step5/2026-11-29_17-51-14_gate.log) · [manifest](results/step5/2026-11-29_17-51-14_gate/manifest.json) · [gate.json](results/step5/2026-11-29_17-51-14_gate/gate.json)
 <!-- /report:gate_batch -->
 
 ![Same code, two power limits](docs/figures/power_limit.png)
 
 <!-- report:power -->
-*Same code and settings, 13 % slower: the laptop gave the GPU less power in Step 5 (its 80 W base limit) than in Step 4 (boosted). Every Step 5 number is measured at 80 W and compared with the 80 W baseline.* [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) · [manifest](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/manifest.json) · [bench.json](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/bench.json)
+*Same code, same settings, 13 % slower. The laptop gave the GPU less power in step 5 (80 W) than in step 4 (extra boost power). So every step 5 number is measured at 80 W and compared with the starting speed at 80 W.* [log](logs/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w.log) · [manifest](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/manifest.json) · [bench.json](results/step5/2026-11-29_17-38-15_bench_baseline_fp32_eager_80w/bench.json)
 <!-- /report:power -->
 
 <details>
 <summary><b>All sweep numbers (click to open)</b></summary>
 
 <!-- report:batch_tables -->
-**Model only** (8 steps per forecast, data already on the GPU, median of 5 timed runs):
+**Model only** (8 steps per forecast, data already on the GPU, middle of 5 timed runs):
 
-| Batch | Steps/s | Range | ms per step | GPU busy | Peak memory GB |
+| At once | Steps per second | Slowest–fastest | ms per step | GPU busy | GPU memory, GB |
 |---|---|---|---|---|---|
 | 1 | 193 | 148–199 | 5.2 | 32.0 % | 0.02 |
 | 2 | 361 | 340–382 | 5.5 | 65.3 % | 0.03 |
@@ -479,9 +483,9 @@ Accuracy check: every channel at every lead time (6 h to 10 days) must stay with
 | 256 | 466 | 463–466 | 549.8 | 100.0 % | 1.41 |
 | 512 | 453 | 452–454 | 1129.3 | 100.0 % | 2.81 |
 
-**Whole job** (128 start dates × 5 ensemble copies, data copy + model + scoring, median of 2 timed runs):
+**Whole job** (128 start days × 5 copies; copy + model + scoring; middle of 2 timed runs):
 
-| Batch | Starts × copies | Steps/s | Seconds per job |
+| At once | Start days × copies | Steps per second | Seconds for the job |
 |---|---|---|---|
 | 5 | 1 × 5 | 340 | 15.06 |
 | 10 | 2 × 5 | 397 | 12.91 |
@@ -519,14 +523,18 @@ rollout-engine gate <results/step5/run>                                    # acc
 rollout-engine report                                                      # rebuild this page
 ```
 
-A new training run gives a new checkpoint; point the rollout and bench configs at it
-(`checkpoint` and `checkpoint_sha256`).
+Training again gives a new model file. To use it, update `checkpoint` and
+`checkpoint_sha256` in the rollout and bench settings files.
 
-**Everything is logged.** Each command writes its full console output to `logs/stepN/`, its
-results and a manifest (git commit, config, seeds, package versions, GPU, duration) to
-`results/stepN/`, and one row to [RUN_LOG.md](RUN_LOG.md), which also lists the mistakes
-found along the way and the large files kept out of git. Checkpoints are pinned by SHA-256.
-Exact package versions: [`requirements-lock.txt`](requirements-lock.txt).
+**Everything is logged.** Each command saves:
+- its full screen output in `logs/stepN/`,
+- its results and a record of how it ran (code version, settings, random seeds, package
+  versions, GPU, time taken) in `results/stepN/`,
+- one line in [RUN_LOG.md](RUN_LOG.md). That file also lists the mistakes we found and fixed,
+  and the large files kept out of git.
+
+Model files are checked by their SHA-256 fingerprint. Exact package versions are in
+[`requirements-lock.txt`](requirements-lock.txt).
 
 <details>
 <summary><b>Runs this page is built from (click to open)</b></summary>

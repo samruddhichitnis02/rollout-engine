@@ -437,52 +437,53 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         ["", "Number"],
         [
             [
-                "10-day forecasts scored on the test year 2020",
+                "10-day forecasts made and checked for the test year 2020",
                 f"**{ens_info['rollouts']:,}** ({ens_info['starts']} start days × "
-                f"{ens_info['members']} ensemble copies, {ens_info['model_steps']:,} model steps)",
+                f"{ens_info['members']} slightly different copies, "
+                f"{ens_info['model_steps']:,} model steps)",
             ],
             [
-                "Same job run twice: identical scores",
+                "Same job run twice: scores that match exactly",
                 f"**{det['rows']:,} of {det['rows']:,}**, bit for bit",
             ],
             [
-                "Forecast error at 5 days (z500): model vs 'no change' vs 'typical weather'",
+                "Error after 5 days (z500, lower is better): "
+                "model vs 'no change' vs 'typical weather'",
                 f"**{rmse(ens, 'model', 'z500', 20):.0f}** vs "
                 f"{rmse(ens, 'persistence', 'z500', 20):.0f} vs "
                 f"{rmse(ens, 'climatology', 'z500', 20):.0f} m²/s²",
             ],
             [
-                "Speed, 80 forecasts at a time",
-                f"**{tp['model_steps_per_s']:.0f} model steps/s** = {tp['rollouts_per_s']:.1f} "
-                "10-day forecasts per second",
+                "Speed with 80 forecasts at a time",
+                f"**{tp['model_steps_per_s']:.0f} model steps per second** = "
+                f"{tp['rollouts_per_s']:.1f} ten-day forecasts per second",
             ],
             [
-                "Time for a forecast run on its own",
-                f"**{1000 * lat['rollout_batch_s_median']:.0f} ms** for 40 steps",
+                "Time for one forecast on its own",
+                f"**{1000 * lat['rollout_batch_s_median']:.0f} ms** for 40 steps (10 days)",
             ],
             [
-                "GPU working time, forecasts run one at a time",
-                f"**{lat['gpu_util_mean_pct']:.0f} %** (the rest is spent waiting for Python)",
+                "Share of time the GPU is busy, one forecast at a time",
+                f"**{lat['gpu_util_mean_pct']:.0f} %** (the rest of the time it waits for Python)",
             ],
             ["GPU memory used", f"**{tp['peak_mem_gib']:.2f} GB** of 6 GB"],
             [
-                "Fastest batch size for the real job (speed-up 1)",
-                f"**{best_job['batch']}** forecasts at a time; bigger batches are not faster "
-                "in FP32",
+                "Best number of forecasts at once (speed-up 1)",
+                f"**{best_job['batch']}**; running more at once is not faster",
             ],
         ],
     )
     blocks["takeaways"] = (
-        f"1. **The engine is correct and repeatable.** {det['rows']:,} scores, computed twice, "
-        "match to the last bit.\n"
-        f"2. **The small model is useful for about {hz_model:.0f} days** (z500 stays at "
-        f"ACC ≥ 0.6), against {hz_pers:.1f} days for a 'no change' forecast; "
-        f"{cross_text}, 'typical weather for the date' becomes the better guess.\n"
-        f"3. **Running more forecasts at once stops helping early.** The GPU works "
-        f"{lat['gpu_util_mean_pct']:.0f} % of the time at batch 1 and "
-        f"{tp['gpu_util_mean_pct']:.1f} % at batch 80; from batch {busy['batch']} up it is "
-        f"busy at least {busy['gpu_util_mean_pct']:.1f} % of the time, so in FP32 the limit is "
-        "the speed of the math itself, not the batch size."
+        f"1. **The engine gives the same answer every time.** {det['rows']:,} scores, "
+        "computed twice, match exactly.\n"
+        f"2. **The small model gives useful forecasts for about {hz_model:.0f} days** "
+        f"(ACC ≥ 0.6 for z500). A 'no change' guess is useful for only {hz_pers:.1f} days. "
+        f"{cross_text.capitalize()}, 'typical weather for the date' becomes the better guess.\n"
+        f"3. **Running more forecasts at once helps only up to a point.** With 1 forecast "
+        f"the GPU is busy {lat['gpu_util_mean_pct']:.0f} % of the time. With "
+        f"{busy['batch']} or more it is busy at least {busy['gpu_util_mean_pct']:.1f} % of the "
+        "time, so adding more does not make it faster: the limit is how fast the GPU can do "
+        "32-bit math."
     )
 
     # ---- step 0
@@ -500,9 +501,9 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         )
     bw_rows = []
     for key, name in (
-        ("d2d_copy_gbps", "GPU memory copy (read + write)"),
-        ("h2d_pinned_gbps", "Host → GPU, pinned (PCIe)"),
-        ("d2h_pinned_gbps", "GPU → host, pinned (PCIe)"),
+        ("d2d_copy_gbps", "Inside GPU memory"),
+        ("h2d_pinned_gbps", "Computer → GPU (PCIe)"),
+        ("d2h_pinned_gbps", "GPU → computer (PCIe)"),
     ):
         p = _peak(hw, key)
         bw_rows.append(
@@ -520,18 +521,24 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     ]
     blocks["calibration"] = "\n\n".join(
         [
-            f"**Dense matmul** (square N×N, FLOPs = 2N³; peak = best median over N = 1024…8192). "
-            f"{measured}.",
+            f"**Matrix multiply speed** (two N×N matrices, N = 1024 to 8192; we report the best "
+            f"size). {measured}.",
             md_table(
-                ["Precision", "Peak TFLOPS", "Range over trials", "At size", "Rel. error vs FP64"],
+                [
+                    "Number format",
+                    "Top speed, TFLOPS",
+                    "Slowest–fastest run",
+                    "Matrix size",
+                    "Error vs 64-bit",
+                ],
                 rows,
             ),
-            "**Memory and transfer bandwidth.**",
-            md_table(["Transfer", "GB/s", "Range over trials", "At size"], bw_rows),
-            "**Roofline ridge point** = peak FLOP/s ÷ copy bandwidth: a kernel must do at least "
-            "this many FLOPs per byte of memory traffic to be compute-bound. *Derived from the two "
-            "measured numbers above.*",
-            md_table(["Precision", "FLOPs per byte"], ridge),
+            "**How fast data moves.**",
+            md_table(["Copy", "GB/s", "Slowest–fastest run", "Data size"], bw_rows),
+            "**Math per byte needed to keep the GPU busy** = top math speed ÷ memory speed. A "
+            "GPU task that does less math than this per byte it reads waits on memory, not on "
+            "math. *Worked out from the two tables above.*",
+            md_table(["Number format", "Math (FLOPs) per byte"], ridge),
             f"Evidence: {src.evidence('calibrate', 'measurements.csv')} · "
             f"[canonical peaks file]({src.rel(src.hardware)})",
         ]
@@ -556,11 +563,19 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     blocks["data"] = "\n\n".join(
         [
             md_table(
-                ["Split", "Years", "Snapshots", "Tensor (T×C×H×W)", "First", "Last"], split_rows
+                [
+                    "Part",
+                    "Years",
+                    "Snapshots",
+                    "Shape (time × fields × lat × lon)",
+                    "First",
+                    "Last",
+                ],
+                split_rows,
             ),
-            md_table(["Channel", "ERA5 variable", "Units"], channel_rows),
+            md_table(["Field", "ERA5 name", "Units"], channel_rows),
             md_table(
-                ["Cache size", "Download + cache time", "Static inputs"],
+                ["Size on disk", "Download time", "Fixed maps given to the model"],
                 [
                     [
                         f"{prep['cache_bytes'] / 2**30:.2f} GiB",
@@ -584,8 +599,8 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                     "Epochs",
                     "Training time",
                     "Peak GPU memory",
-                    "Best val loss",
-                    "Checkpoint sha256",
+                    "Best validation loss",
+                    "Model file fingerprint (sha256)",
                 ],
                 [
                     [
@@ -600,7 +615,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 ],
             ),
             md_table(
-                ["Epoch", "Train loss", "Val loss", "Seconds"],
+                ["Epoch", "Training loss", "Validation loss", "Seconds"],
                 [
                     [
                         h["epoch"],
@@ -632,7 +647,10 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
             )
     blocks["val_scores"] = "\n\n".join(
         [
-            md_table(["Lead", "Channel", "Model", "Persistence", "Climatology", "Units"], val_rows),
+            md_table(
+                ["Forecast length", "Field", "Model", "No change", "Typical weather", "Units"],
+                val_rows,
+            ),
             f"Lowest RMSE in **bold**. Evidence: {src.evidence('train', 'val_scores.csv')}",
         ]
     )
@@ -663,19 +681,19 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
             )
     blocks["reference_scores"] = "\n\n".join(
         [
-            f"Test year 2020: {ens_info['starts']} daily start times, 40 steps (10 days), FP32. "
-            f"Ensemble: {ens_info['members']} members. Units as in the data table. Lowest RMSE in "
-            "**bold**.",
+            f"Test year 2020: {ens_info['starts']} start days, 10 days each, 32-bit math, "
+            f"{ens_info['members']} copies per start day. Units as in the data table. Lowest error "
+            "in **bold**.",
             md_table(
                 [
-                    "Lead",
-                    "Channel",
-                    "Ensemble mean",
-                    "Single forecast",
-                    "Persistence",
-                    "Climatology",
-                    "ACC (ens. mean)",
-                    "Spread / skill",
+                    "Forecast length",
+                    "Field",
+                    "Average of 5 copies",
+                    "One forecast",
+                    "No change",
+                    "Typical weather",
+                    "ACC (average)",
+                    "Spread ÷ error",
                 ],
                 ref_rows,
             ),
@@ -686,24 +704,24 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     blocks["determinism"] = "\n\n".join(
         [
             md_table(
-                ["Run", "Rollouts", "Model steps", "Wall time (scored job)", "Precision"],
+                ["Run", "Forecasts", "Model steps", "Time for the whole job", "Math"],
                 [
                     [
-                        "Reference, 5 members",
+                        "Reference, 5 copies",
                         f"{ens_info['rollouts']:,}",
                         f"{ens_info['model_steps']:,}",
                         f"{ens_info['seconds']:.1f} s",
                         ens_info["precision"],
                     ],
                     [
-                        "Reference, rerun",
+                        "Reference, run again",
                         f"{rerun_info['rollouts']:,}",
                         f"{rerun_info['model_steps']:,}",
                         f"{rerun_info['seconds']:.1f} s",
                         rerun_info["precision"],
                     ],
                     [
-                        "Reference, single forecast",
+                        "Reference, 1 copy",
                         f"{single_info['rollouts']:,}",
                         f"{single_info['model_steps']:,}",
                         f"{single_info['seconds']:.1f} s",
@@ -712,7 +730,12 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 ],
             ),
             md_table(
-                ["Scores compared", "Bitwise identical", "Max relative MSE diff", "Max ACC diff"],
+                [
+                    "Scores compared",
+                    "Exactly the same",
+                    "Largest error difference",
+                    "Largest ACC difference",
+                ],
                 [
                     [
                         f"{det['rows']:,}",
@@ -728,10 +751,10 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
     first, last = gif_rmse[0], gif_rmse[-1]
     blocks["gif"] = (
         f"![Model forecast vs real weather, 10 days]({src.rel(src.figures_dir)}/rollout.gif)\n\n"
-        f"*A 10-day forecast started on {first['valid_time'][:10]}, the first day of the test "
-        f"year (not hand-picked), at full precision (FP32). Left: the real weather (ERA5). "
-        f"Middle: the model's forecast. Right: forecast minus real. The error grows slowly as "
-        f"the forecast gets further from its start; at +{last['lead_hours']} h it is "
+        f"*A 10-day forecast starting on {first['valid_time'][:10]}, the first day of the "
+        f"test year (not picked by hand). Left: the real weather. Middle: the model's "
+        f"forecast. Right: the difference. The error grows slowly the further ahead the "
+        f"forecast goes. After {last['lead_hours']} hours it is "
         f"{float(last['rmse_z500']):.0f} m²/s² for z500 and {float(last['rmse_t2m']):.2f} K "
         f"for 2 m temperature.* {src.evidence('gif', 'frame_rmse.csv')}"
     )
@@ -743,12 +766,12 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 [
                     "Row",
                     "Change",
-                    "Model steps/s (range)",
-                    "Rollouts/s",
-                    "Batch-1 latency, ms (range)",
-                    "Scored job rollouts/s",
-                    "Peak mem GiB",
-                    "GPU util %",
+                    "Model steps per second (range)",
+                    "Forecasts per second",
+                    "Time for 1 forecast, ms (range)",
+                    "Whole job, forecasts per second",
+                    "GPU memory, GiB",
+                    "GPU busy %",
                     "GPU power limit, W",
                     "Accuracy",
                     "Evidence",
@@ -770,23 +793,23 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                     for r in ladder
                 ],
             ),
-            f"{measured}; batch = rollouts per batch; one rollout = 40 steps (10 days). "
+            f"{measured}. One forecast = 40 steps (10 days). "
             f"Evidence: {src.evidence('baseline_bench', 'bench.json')} · "
             f"[ladder table]({src.rel(src.ladder)})",
         ]
     )
     blocks["perf_detail"] = md_table(
         [
-            "Measurement",
-            "Batch",
-            "Median",
-            "Range (fastest–slowest)",
-            "GPU util (mean)",
-            "Peak memory",
+            "What was timed",
+            "Forecasts at once",
+            "Middle value",
+            "Fastest–slowest",
+            "GPU busy",
+            "GPU memory",
         ],
         [
             [
-                "Throughput: one batch of rollouts",
+                "80 forecasts at once",
                 tp["batch"],
                 f"{tp['rollout_batch_s_median']:.3f} s per batch",
                 f"{tp['rollout_batch_s_min']:.3f}–{tp['rollout_batch_s_max']:.3f} s",
@@ -794,7 +817,7 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 f"{tp['peak_mem_gib']:.2f} GiB",
             ],
             [
-                "Latency: one rollout",
+                "1 forecast on its own",
                 lat["batch"],
                 f"{1000 * lat['rollout_batch_s_median']:.1f} ms ({lat['ms_per_step']:.2f} ms/step)",
                 f"{1000 * lat['rollout_batch_s_min']:.1f}–"
@@ -803,9 +826,9 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
                 f"{lat['peak_mem_gib']:.2f} GiB",
             ],
             [
-                "Scored job (copy + rollout + scoring)",
+                "Whole job (copy + model + scoring)",
                 f"{bench['scored_job']['rollouts']} total",
-                f"{bench['scored_job']['rollouts_per_s']:.2f} rollouts/s",
+                f"{bench['scored_job']['rollouts_per_s']:.2f} forecasts/s",
                 f"{bench['scored_job']['seconds_min']:.2f}–"
                 f"{bench['scored_job']['seconds_max']:.2f} s",
                 "–",

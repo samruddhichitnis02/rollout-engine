@@ -53,7 +53,7 @@ def _log2_axis(ax: Any, ticks: list[int]) -> None:
     ax.set_xscale("log", base=2)
     ax.set_xticks(ticks, [str(t) for t in ticks])
     ax.minorticks_off()
-    ax.set_xlabel("batch size (forecasts run at the same time)", fontsize=9, color=TEXT_MUTED)
+    ax.set_xlabel("forecasts run at the same time", fontsize=9, color=TEXT_MUTED)
 
 
 # --------------------------------------------------------------------------- figures
@@ -118,7 +118,7 @@ def batch_chart(
     )
     best = max(job, key=lambda p: p["model_steps_per_s"])
     ax_s.annotate(
-        f"fastest real job:\nbatch {best['batch']}, {best['model_steps_per_s']:.0f} steps/s",
+        f"fastest real job:\n{best['batch']} at a time, {best['model_steps_per_s']:.0f} steps/s",
         xy=(best["batch"], best["model_steps_per_s"]),
         xytext=(0.3, 0.22),
         textcoords="axes fraction",
@@ -127,7 +127,7 @@ def batch_chart(
         arrowprops={"arrowstyle": "->", "color": TEXT_MUTED, "lw": 0.8},
     )
     ax_s.set_ylim(0, max(ys) * 1.15)
-    ax_s.set_title("Speed: model steps per second", fontsize=10, color=TEXT, loc="left")
+    ax_s.set_title("Speed (model steps per second)", fontsize=10, color=TEXT, loc="left")
     _log2_axis(ax_s, ticks)
 
     sizes = sorted(jobs)
@@ -139,9 +139,9 @@ def batch_chart(
         color=[JOB if b == min(jobs, key=jobs.__getitem__) else GREY for b in sizes],
     )
     ax_t.bar_label(bars, labels=[f"{s:.0f} s" for s in secs], padding=3, fontsize=9)
-    ax_t.set_xticks(range(len(sizes)), [f"batch {b}" for b in sizes])
+    ax_t.set_xticks(range(len(sizes)), [f"{b} at a time" for b in sizes])
     ax_t.set_ylim(0, max(secs) * 1.2)
-    ax_t.set_title("Full 2020 job: 1,780 forecasts", fontsize=10, color=TEXT, loc="left")
+    ax_t.set_title("All of 2020: 1,780 forecasts", fontsize=10, color=TEXT, loc="left")
     ax_t.set_ylabel("seconds (lower is better)", fontsize=9, color=TEXT_MUTED)
 
     mem = [p["peak_mem_gib"] for p in ok]
@@ -230,7 +230,7 @@ def sweep_animation(
         assert now is not None
         kind = "model only" if now_m else "whole job"
         ax.set_title(
-            f"batch {upto}: {now['model_steps_per_s']:.0f} model steps/s ({kind})",
+            f"{upto} at a time: {now['model_steps_per_s']:.0f} model steps per second ({kind})",
             fontsize=11,
             color=TEXT,
             loc="left",
@@ -275,27 +275,28 @@ def step5_parts(
 
     blocks["batch_findings"] = "\n".join(
         [
-            f"1. **Batch {best_job['batch']} was already the fastest for the real job** "
-            f"({best_job['model_steps_per_s']:.0f} steps/s). Going bigger does not help: from "
-            f"batch {busy['batch']} up the GPU is busy at least {busy['gpu_util_mean_pct']:.1f} % "
-            "of the time, so in FP32 the limit is the speed of the math itself.",
-            f"2. **Small batches make the real job slower.** Batch {batch10} took "
-            f"{job10['seconds']:.0f} s for all of 2020, batch 80 took {job80['seconds']:.0f} s: "
-            f"batch {batch10} is {slower:.0f} % slower. Copying and scoring run once per batch, "
-            "so more batches means more of that work. The model alone does not show this.",
-            "3. **Batch size does not change the forecasts.** Both runs pass the accuracy check "
-            "below.",
-            f"4. **The batch size is picked by a rule, not by hand:** the smallest batch within "
-            f"95 % of the best speed of the whole job. On a bigger GPU the same command picks a "
-            f"bigger batch. Model alone, best: batch {best_model['batch']} "
-            f"({best_model['model_steps_per_s']:.0f} steps/s).",
+            f"1. **{best_job['batch']} at a time was already the fastest for the real job** "
+            f"({best_job['model_steps_per_s']:.0f} steps per second). More does not help: with "
+            f"{busy['batch']} or more the GPU is already busy at least "
+            f"{busy['gpu_util_mean_pct']:.1f} % of the time. The limit is how fast it can do "
+            "32-bit math.",
+            f"2. **Too few at a time makes the real job slower.** All of 2020 took "
+            f"{job10['seconds']:.0f} s with {batch10} at a time and {job80['seconds']:.0f} s with "
+            f"80 at a time ({slower:.0f} % slower with {batch10}). Copying data and scoring "
+            "happen once per group, and smaller groups mean more groups. Timing the model "
+            "alone does not show this.",
+            "3. **The forecasts stay the same.** Both runs pass the accuracy check below.",
+            f"4. **The number is picked by a rule, not by hand:** the smallest number that "
+            f"reaches 95 % of the best whole-job speed. On a bigger GPU the same command will "
+            f"pick a bigger number. (Model alone, the best was {best_model['batch']} at a time, "
+            f"{best_model['model_steps_per_s']:.0f} steps per second.)",
         ]
     )
 
     gate_rows = []
     for name, info, gate in (
-        (f"Batch {batch10}", job10, gate10),
-        ("Batch 80 (same as reference)", job80, gate80),
+        (f"{batch10} at a time", job10, gate10),
+        ("80 at a time (same as reference)", job80, gate80),
     ):
         h, r = gate["headline"], gate["rows"]
         gate_rows.append(
@@ -313,18 +314,18 @@ def step5_parts(
         [
             md_table(
                 [
-                    "Full 2020 job (1,780 forecasts, FP32)",
-                    "Time at 80 W",
-                    "Same bits as reference",
-                    "Largest RMSE change",
-                    "Largest ACC change",
-                    "Accuracy check",
+                    "All of 2020 (1,780 forecasts)",
+                    "Time",
+                    "Exactly the same numbers",
+                    "Largest change in error",
+                    "Largest change in ACC",
+                    "Result",
                 ],
                 gate_rows,
             ),
-            f"Accuracy check: every channel at every lead time (6 h to 10 days) must stay within "
-            f"{100 * limits['max_rel_rmse']:.1f} % RMSE and {limits['max_abs_acc']} ACC of the "
-            f"FP32 reference. Evidence: {src.evidence('gate_batch10', 'gate.json')} · "
+            f"The rule: for every field and every forecast length (6 hours to 10 days), the "
+            f"error may change by at most {100 * limits['max_rel_rmse']:.1f} % and ACC by at most "
+            f"{limits['max_abs_acc']}. Evidence: {src.evidence('gate_batch10', 'gate.json')} · "
             f"{src.evidence('gate_batch80_80w', 'gate.json')}",
         ]
     )
@@ -354,23 +355,33 @@ def step5_parts(
     first = _ok(job_points)[0]
     blocks["batch_tables"] = "\n\n".join(
         [
-            f"**Model only** ({_ok(points)[0]['steps_per_rollout']} steps per forecast, "
-            "data already on the GPU, median of 5 timed runs):",
+            f"**Model only** ({_ok(points)[0]['steps_per_rollout']} steps per forecast, data "
+            "already on the GPU, middle of 5 timed runs):",
             md_table(
-                ["Batch", "Steps/s", "Range", "ms per step", "GPU busy", "Peak memory GB"],
+                [
+                    "At once",
+                    "Steps per second",
+                    "Slowest–fastest",
+                    "ms per step",
+                    "GPU busy",
+                    "GPU memory, GB",
+                ],
                 model_rows,
             ),
-            f"**Whole job** ({first['starts']} start dates × {first['members']} ensemble copies, "
-            "data copy + model + scoring, median of 2 timed runs):",
-            md_table(["Batch", "Starts × copies", "Steps/s", "Seconds per job"], job_rows),
+            f"**Whole job** ({first['starts']} start days × {first['members']} copies; copy + "
+            "model + scoring; middle of 2 timed runs):",
+            md_table(
+                ["At once", "Start days × copies", "Steps per second", "Seconds for the job"],
+                job_rows,
+            ),
             f"Evidence: {src.evidence('batch_sweep', 'sweep.json')}",
         ]
     )
 
     blocks["power"] = (
-        f"*Same code and settings, {power_drop:.0f} % slower: the laptop gave the GPU less "
-        "power in Step 5 (its 80 W base limit) than in Step 4 (boosted). Every Step 5 "
-        "number is measured at 80 W and compared with the 80 W baseline.* "
+        f"*Same code, same settings, {power_drop:.0f} % slower. The laptop gave the GPU "
+        "less power in step 5 (80 W) than in step 4 (extra boost power). So every step 5 "
+        "number is measured at 80 W and compared with the starting speed at 80 W.* "
         f"{src.evidence('baseline_bench_80w', 'bench.json')}"
     )
 
@@ -381,8 +392,9 @@ def step5_parts(
                 points,
                 job_points,
                 jobs,
-                f"Speed-up 1, batch size: FP32, {sweep['gpu'].replace('NVIDIA GeForce ', '')}, "
-                "80 W",
+                "Speed-up 1: how many forecasts at once ("
+                f"{sweep['gpu'].replace('NVIDIA GeForce ', '')}, "
+                "80 W)",
             ),
         ),
         ("power_limit", power_chart(boost, capped, "Same code, two power limits")),
