@@ -22,7 +22,7 @@ runs:
   job_batch80_80w: results/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w
   gate_batch10: results/step5/2026-11-29_17-48-06_gate
   gate_batch80_80w: results/step5/2026-11-29_17-51-14_gate
-  precision_study: results/step5/2026-11-29_22-25-43_precision_study
+  precision_study: results/step5/2026-11-30_21-21-34_precision_study
   trt_build: results/step5/2026-11-29_20-31-53_trt_build
   prec_job_tf32: results/step5/2026-11-29_20-08-02_rollout_prec_tf32_ens5
   prec_gate_tf32: results/step5/2026-11-29_20-10-18_gate
@@ -64,4 +64,14 @@ runs:
   prec_bench_trt_int8_sq0.8: results/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8
   trt_build_smoothquant: results/step5/2026-11-29_22-11-59_trt_build
   smoothquant_val: results/step5/2026-11-29_22-16-15_smoothquant_alpha_val
-  profile_step: results/step5/2026-11-29_22-44-19_profile_step
+  profile_step: results/step5/2026-11-30_21-20-20_profile_step
+  compile_job1_fp16_fp32map_compile: results/step5/2026-11-30_21-11-21_rollout_compile_fp16_fp32map_compile_ens5
+  compile_job2_fp16_fp32map_compile: results/step5/2026-11-30_21-12-35_rollout_compile_fp16_fp32map_compile_ens5
+  compile_compare_fp16_fp32map_compile: results/step3/2026-11-30_21-13-28_compare
+  compile_gate_fp16_fp32map_compile: results/step5/2026-11-30_21-13-35_gate
+  compile_bench_fp16_fp32map_compile: results/step5/2026-11-30_21-13-47_bench_compile_fp16_fp32map_compile
+  compile_job1_fp16_fp32map_compile_autotune: results/step5/2026-11-30_21-14-58_rollout_compile_fp16_fp32map_compile_autotune_ens5
+  compile_job2_fp16_fp32map_compile_autotune: results/step5/2026-11-30_21-16-14_rollout_compile_fp16_fp32map_compile_autotune_ens5
+  compile_compare_fp16_fp32map_compile_autotune: results/step3/2026-11-30_21-17-08_compare
+  compile_gate_fp16_fp32map_compile_autotune: results/step5/2026-11-30_21-17-15_gate
+  compile_bench_fp16_fp32map_compile_autotune: results/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune

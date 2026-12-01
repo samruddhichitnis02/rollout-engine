@@ -1,0 +1,21 @@
+[run] 2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune  step=step5  started=2026-11-30T21:17:24-08:00
+[run] log:     logs/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune.log
+[run] results: results/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+FP16 network, 32-bit map, torch.compile max-autotune on NVIDIA GeForce RTX 3060 Laptop GPU; precision fp16_fp32map_compile_autotune, deterministic True, 40 steps per rollout
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/3] throughput: batch 80, 10 timed repeats ...
+      2118 model steps/s (range 42-2128), 52.94 rollouts/s, peak mem 0.27 GiB, GPU util 97.9 %
+[2/3] latency: batch 1 ...
+W1130 21:19:11.053000 1347 torch/_inductor/utils.py:2143] [0/1] Not enough SMs to use max_autotune_gemm mode
+      one 40-step rollout: 148.3 ms (range 106.9-199.0 ms), 3.71 ms per step, GPU util 31.8 %
+[3/3] scored job: 64 starts x 5 members ...
+      48.46 rollouts/s end to end (1938 model steps/s)
+
+GPU state before: [{'index': '0', 'clocks.sm': '1425', 'clocks.mem': '7001', 'temperature.gpu': '59', 'power.draw': '26.11', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '4', 'memory.used': '147'}]
+GPU state after:  [{'index': '0', 'clocks.sm': '1410', 'clocks.mem': '7001', 'temperature.gpu': '66', 'power.draw': '78.90', 'enforced.power.limit': '80.00', 'power.max_limit': '115.00', 'pstate': 'P0', 'utilization.gpu': '88', 'memory.used': '487'}]
+added row 14 to results/perf/ladder.csv
+
+FP16 network, 32-bit map, torch.compile max-autotune on NVIDIA GeForce RTX 3060 Laptop GPU: 2118 model steps/s at batch 80 (52.94 rollouts/s), batch-1 rollout 148 ms, scored job 48.46 rollouts/s, peak mem 0.27 GiB, GPU util 97.9 %
+[run] ok after 69.11 s

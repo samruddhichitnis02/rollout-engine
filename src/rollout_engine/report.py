@@ -21,6 +21,7 @@ import pandas as pd
 import yaml
 from matplotlib.figure import Figure
 
+from rollout_engine.report_compile import compile_parts
 from rollout_engine.report_precision import (
     best_passing,
     precision_parts,
@@ -431,6 +432,10 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         s5_blocks |= p_blocks
         if "smoothquant_val" in src.runs:
             s5_blocks |= smoothquant_parts(src, md_table)
+        if any(k.startswith("compile_bench_") for k in src.runs):
+            c_blocks, c_figures = compile_parts(src, md_table)
+            s5_blocks |= c_blocks
+            p_figures += c_figures
         if "profile_step" in src.runs:
             pr_blocks, pr_figures = profile_parts(src, md_table)
             s5_blocks |= pr_blocks

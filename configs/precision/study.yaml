@@ -23,6 +23,8 @@ modes:
   - fp16_all
   - bf16_fp32map          # BF16 network, map kept in FP32 (our fix)
   - fp16_fp32map
+  - fp16_fp32map_compile  # speed-up 3: torch.compile
+  - fp16_fp32map_compile_autotune
   - trt_fp16              # TensorRT engines (build first: rollout-engine trt-build)
   - trt_bf16
   - trt_int8

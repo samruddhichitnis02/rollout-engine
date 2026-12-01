@@ -238,3 +238,30 @@ def test_tensorrt_variant_only_for_int8() -> None:
         parse_numerics({"base": "trt_fp16", "name": "x", "variant": "sq0.5"})
     n = parse_numerics({"base": "trt_int8", "name": "trt_int8_sq05", "variant": "sq0.5"})
     assert n.engine == "tensorrt" and n.variant == "sq0.5"
+
+
+# --------------------------------------------------------------------------- torch.compile
+
+
+def test_compile_setting_is_checked_and_recorded() -> None:
+    with pytest.raises(ValueError):
+        parse_numerics({"base": "fp16_fp32map", "name": "x", "compile": "reduce-overhead"})
+    with pytest.raises(ValueError):
+        parse_numerics({"base": "trt_fp16", "name": "x", "compile": "default"})
+    n = PRESETS["fp16_fp32map_compile"]
+    assert n.compile == "default" and n.math == "fp16" and n.map == "fp32"
+    assert n.to_dict()["triton_fp_fusion"] in ("0", "1")
+    assert PRESETS["fp16_fp32map"].to_dict()["triton_fp_fusion"] is None
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="torch.compile test runs on the GPU")
+def test_compiled_step_matches_eager_step_closely() -> None:
+    gpu = torch.device("cuda")
+    model = tiny_vit().to(gpu)
+    x = torch.randn(4, 5, 4, 8, device=gpu)
+    eager = Stepper(model, PRESETS["fp16_fp32map"], gpu)
+    compiled = Stepper(model, PRESETS["fp16_fp32map_compile"], gpu)
+    a = eager.step(eager.prepare(x))
+    b = compiled.step(compiled.prepare(x))
+    assert b.dtype == torch.float32
+    assert torch.allclose(a, b, atol=5e-3)  # same math, different FP16 rounding order

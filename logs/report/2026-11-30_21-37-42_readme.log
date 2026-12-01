@@ -1,0 +1,17 @@
+[run] 2026-11-30_21-37-42_readme  step=report  started=2026-11-30T21:37:42-08:00
+[run] log:     logs/report/2026-11-30_21-37-42_readme.log
+[run] results: results/report/2026-11-30_21-37-42_readme/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+Traceback (most recent call last):
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/runlog.py", line 455, in start_run
+    yield run
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/report.py", line 954, in cmd_report
+    written = write_report(src, run)
+              ^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/src/rollout_engine/report.py", line 937, in write_report
+    shutil.copyfile(item, target)
+  File "/usr/lib/python3.12/shutil.py", line 262, in copyfile
+    with open(dst, 'wb') as fdst:
+         ^^^^^^^^^^^^^^^
+OSError: [Errno 22] Invalid argument: '/mnt/c/Users/samru/Study/Study_Abroad/Universities/FTE/Projects/rollout-engine/docs/figures/rollout.gif'
+[run] failed after 11.78 s

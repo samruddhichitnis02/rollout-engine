@@ -1,0 +1,15 @@
+{
+  "config": "compile_fp16_fp32map_compile_autotune_ens5",
+  "checkpoint": "checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt",
+  "checkpoint_sha256": "57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7",
+  "starts": 356,
+  "members": 5,
+  "steps": 40,
+  "rollouts": 1780,
+  "model_steps": 71200,
+  "seconds": 43.19,
+  "precision": "fp16_fp32map_compile_autotune",
+  "deterministic": true,
+  "shards": "results/step5/2026-11-30_21-16-14_rollout_compile_fp16_fp32map_compile_autotune_ens5/shards",
+  "note": "wall time of the whole scored job; proper speed benchmarks are Step 4"
+}

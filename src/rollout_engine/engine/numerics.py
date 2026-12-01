@@ -23,6 +23,7 @@ Presets are named here so configs, logs and charts all use the same names.
 from __future__ import annotations
 
 import copy
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,9 @@ from rollout_engine.models import StepModel
 
 MATH = ("fp32", "tf32", "bf16", "fp16", "int8")
 ENGINES = ("pytorch", "tensorrt")
+# torch.compile modes without CUDA graphs ("reduce-overhead"/"max-autotune" add CUDA graphs,
+# which is a separate speed-up measured on its own).
+COMPILE_MODES = ("", "default", "max-autotune-no-cudagraphs")
 STYLES = ("autocast", "pure")
 MAPS = ("fp32", "low", "quant")
 _DTYPES = {"bf16": torch.bfloat16, "fp16": torch.float16}
@@ -58,11 +62,16 @@ class Numerics:
     label: str = ""  # plain-language name for tables and charts
     engine: str = "pytorch"  # or "tensorrt": the network runs as a TensorRT engine
     variant: str = ""  # tensorrt only: engine variant, e.g. "sq0.5" (SmoothQuant alpha 0.5)
+    compile: str = ""  # pytorch only: torch.compile mode ("" = off), see COMPILE_MODES
 
     def __post_init__(self) -> None:
         if self.math not in MATH or self.engine not in ENGINES:
             raise ValueError(f"math must be one of {MATH}, engine one of {ENGINES}")
+        if self.compile not in COMPILE_MODES:
+            raise ValueError(f"compile must be one of {COMPILE_MODES}")
         if self.engine == "tensorrt":
+            if self.compile:
+                raise ValueError("torch.compile is for the pytorch engine only")
             if self.math not in ("fp16", "bf16", "int8") or self.style != "pure":
                 raise ValueError("tensorrt engines need style pure and math fp16/bf16/int8")
             if self.variant and self.math != "int8":
@@ -106,6 +115,11 @@ class Numerics:
             "simulated": self.simulated,
             "engine": self.engine,
             "variant": self.variant,
+            "compile": self.compile,
+            # recorded with every run that compiles (set in Stepper unless already set)
+            "triton_fp_fusion": os.environ.get("TRITON_DEFAULT_FP_FUSION", "1")
+            if self.compile
+            else None,
         }
 
 
@@ -129,6 +143,20 @@ PRESETS: dict[str, Numerics] = {
         _preset("mxfp4_sim", "MXFP4 weights + activations (sim.)", quant=QuantSpec("mxfp4", True)),
         _preset("nvfp4_w_sim", "NVFP4 weights (sim.)", quant=QuantSpec("nvfp4", False)),
         _preset("nvfp4_sim", "NVFP4 weights + activations (sim.)", quant=QuantSpec("nvfp4", True)),
+        _preset(
+            "fp16_fp32map_compile",
+            "FP16 network, 32-bit map, torch.compile",
+            math="fp16",
+            style="pure",
+            compile="default",
+        ),
+        _preset(
+            "fp16_fp32map_compile_autotune",
+            "FP16 network, 32-bit map, torch.compile max-autotune",
+            math="fp16",
+            style="pure",
+            compile="max-autotune-no-cudagraphs",
+        ),
         _preset(
             "trt_fp16", "TensorRT FP16, 32-bit map", math="fp16", style="pure", engine="tensorrt"
         ),
@@ -177,6 +205,7 @@ def parse_numerics(raw: str | dict[str, Any]) -> Numerics:
         quant=quant,
         engine=str(merged.get("engine", "pytorch")),
         variant=str(merged.get("variant", "")),
+        compile=str(merged.get("compile", "")),
     )
 
 
@@ -238,6 +267,16 @@ class Stepper:
         if low is not None:
             net = _pure_copy(net, low, numerics.keep_fp32)
         self.model = net.to(device).eval()
+        self._forward: Any = self.model
+        self._delta: Any = getattr(self.model, "delta", None)  # plain nn.Modules may lack it
+        if numerics.compile:
+            # Triton 3.9 fuses multiply-add by default but will stop in 3.10; pin it so a
+            # package update cannot silently change the numbers.
+            os.environ.setdefault("TRITON_DEFAULT_FP_FUSION", "1")
+            # Fixed shapes (dynamic=False): a new batch size compiles once more.
+            mode = numerics.compile
+            self._forward = torch.compile(self.model, mode=mode, dynamic=False, fullgraph=True)
+            self._delta = torch.compile(self.model.delta, mode=mode, dynamic=False, fullgraph=True)
         # Autocast style uses PyTorch's autocast; pure/simulated styles use plain IEEE math
         # for whatever is FP32 (TF32 never sneaks in).
         self._mode = numerics.math if numerics.style == "autocast" else "fp32"
@@ -262,12 +301,12 @@ class Stepper:
             if n.style == "autocast" and n.map == "fp32":
                 # forward() = state + delta(state); under autocast the add runs in FP32.
                 # For n.name == "fp32" this is exactly the original reference path.
-                nxt = self.model(state).float()
+                nxt = self._forward(state).float()
             elif n.map == "low":
-                nxt = self.model(state)  # everything, the map included, in 16-bit
+                nxt = self._forward(state)  # everything, the map included, in 16-bit
             else:
                 net_in = state.to(n.low_dtype) if n.low_dtype is not None else state
-                nxt = state + self.model.delta(net_in).float()  # add in FP32
+                nxt = state + self._delta(net_in).float()  # add in FP32
         if n.map == "quant":
             assert n.quant is not None
             nxt = fake_quant(nxt, n.quant.fmt)

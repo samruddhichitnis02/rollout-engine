@@ -1,0 +1,7 @@
+[run] 2026-11-30_21-17-08_compare  step=step3  started=2026-11-30T21:17:08-08:00
+[run] log:     logs/step3/2026-11-30_21-17-08_compare.log
+[run] results: results/step3/2026-11-30_21-17-08_compare/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+{'same_rows': True, 'rows': 213600, 'bitwise_identical': True, 'max_relative_mse_diff': 0.0, 'max_abs_acc_diff': 0.0}
+2026-11-30_21-14-58_rollout_compile_fp16_fp32map_compile_autotune_ens5 vs 2026-11-30_21-16-14_rollout_compile_fp16_fp32map_compile_autotune_ens5: 213600 rows, bitwise identical True, max relative MSE diff 0, max ACC diff 0
+[run] ok after 2.91 s

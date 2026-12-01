@@ -25,7 +25,8 @@ day of a whole year and check each one against the weather that really happened.
 > [How fast is it](#7-how-fast-is-it-before-any-speed-ups) ·
 > [Speed-up 1: batch size](#8-speed-up-1-how-many-forecasts-at-once) ·
 > [Speed-up 2: fewer bits](#9-speed-up-2-fewer-bits-per-number) ·
-> [Reproduce](#10-how-to-reproduce)
+> [Speed-up 3: torch.compile](#10-speed-up-3-torchcompile) ·
+> [Reproduce](#11-how-to-reproduce)
 
 Every number on this page comes from a saved result file (`rollout-engine report` fills them
 in) and links to the log of the run that made it. No number is typed in by hand.
@@ -396,6 +397,8 @@ time, because Python sends it many small tasks one by one.*
 | 10 | TensorRT BF16, 32-bit map | 2354.4 (2351.3-2363.5) | 58.86 | 47.8 (39.7-63.0) | 53.976 | 0.03 | 99.6 | 80.00 | FAIL | [log](logs/step5/2026-11-29_21-09-04_bench_prec_trt_bf16.log) |
 | 11 | TensorRT INT8 matmuls, 32-bit map | 2844.6 (2842.3-2848.3) | 71.114 | 72.3 (49.5-83.1) | 63.169 | 0.03 | 99.5 | 80.00 | FAIL | [log](logs/step5/2026-11-29_21-09-57_bench_prec_trt_int8.log) |
 | 12 | TensorRT INT8 + SmoothQuant (alpha 0.8) | 3076.4 (3074.8-3080.1) | 76.91 | 63.4 (44.0-78.1) | 66.975 | 0.03 | 99.4 | 80.00 | FAIL | [log](logs/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8.log) |
+| 13 | FP16 network, 32-bit map, torch.compile | 2119.1 (2114.0-2128.4) | 52.978 | 117.0 (111.6-126.2) | 48.337 | 0.271 | 99.6 | 80.00 | PASS | [log](logs/step5/2026-11-30_21-13-47_bench_compile_fp16_fp32map_compile.log) |
+| 14 | FP16 network, 32-bit map, torch.compile max-autotune | 2117.6 (42.2-2127.5) | 52.939 | 148.3 (106.9-199.0) | 48.46 | 0.271 | 97.9 | 80.00 | PASS | [log](logs/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune.log) |
 
 Measured (RTX 3060 Laptop GPU). One forecast = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
 <!-- /report:ladder -->
@@ -630,11 +633,11 @@ We recorded every GPU task during one model step and sorted the time by kind of 
 bigger tasks.*
 
 <!-- report:profile_findings -->
-1. **16-bit matrix math is about as much faster as the GPU's top speeds say.** Matrix math takes 64 ms per step in 32-bit and 22 ms in FP16 (2.9× faster; the measured top speeds differ by 3.1×).
-2. **Attention gains much more: 75 ms → 8 ms (10×).** In 32-bit, attention was 45 % of the step: PyTorch's fastest attention method only works in 16-bit.
+1. **16-bit matrix math is about as much faster as the GPU's top speeds say.** Matrix math takes 65 ms per step in 32-bit and 22 ms in FP16 (3.0× faster; the measured top speeds differ by 3.1×).
+2. **Attention gains much more: 76 ms → 8 ms (10×).** In 32-bit, attention was 45 % of the step: PyTorch's fastest attention method only works in 16-bit.
 3. **TensorRT combines small steps.** 164 GPU tasks per step become 71. Layer norms, copies and other small steps drop from 20 ms to 10 ms, and matrix math from 22 to 15 ms.
-4. **What is left.** TensorRT FP16 reaches 17 TFLOPS, 65 % of the FP16 top speed measured in Step 0. The rest of the time goes to attention and the combined small steps (Step 6 measures why).
-5. **Why INT8 helps so little:** its matrix math is faster (15 → 9 ms), but matrix math is only part of the step; attention and the other steps do not get faster. So the whole step only goes from 30.5 to 28.2 ms.
+4. **What is left.** TensorRT FP16 reaches 17 TFLOPS, 64 % of the FP16 top speed measured in Step 0. The rest of the time goes to attention and the combined small steps (Step 6 measures why).
+5. **Why INT8 helps so little:** its matrix math is faster (15 → 10 ms), but matrix math is only part of the step; attention and the other steps do not get faster. So the whole step only goes from 30.5 to 28.0 ms.
 <!-- /report:profile_findings -->
 
 <details>
@@ -643,21 +646,61 @@ bigger tasks.*
 <!-- report:profile_table -->
 | Number format | ms per step | GPU tasks per step | Matrix math, ms | Attention, ms | Everything else, ms | TFLOPS reached | Share of the top speed |
 |---|---|---|---|---|---|---|---|
-| 32-bit (reference) | 168.4 | 173 | 64.4 | 74.8 | 26.9 | 3.1 | 36 % |
-| FP16, PyTorch autocast | 57.6 | 294 | 24.4 | 7.7 | 24.2 | 9.0 | 34 % |
-| FP16 network, 32-bit map | 49.7 | 164 | 21.9 | 7.8 | 19.8 | 10.4 | 40 % |
-| TensorRT FP16, 32-bit map | 30.5 | 71 | 15.1 | 5.2 | 10.1 | 16.9 | 65 % |
-| TensorRT INT8 matmuls, 32-bit map | 28.2 | 78 | 9.4 | 8.0 | 10.8 | 18.3 | – (no INT8 top speed) |
-| TensorRT INT8 + SmoothQuant (alpha 0.8) | 26.1 | 79 | 9.7 | 8.0 | 8.5 | 19.8 | – (no INT8 top speed) |
+| 32-bit (reference) | 168.7 | 173 | 65.3 | 75.7 | 27.3 | 3.1 | 36 % |
+| FP16, PyTorch autocast | 57.7 | 294 | 24.9 | 7.9 | 24.6 | 9.0 | 34 % |
+| FP16 network, 32-bit map | 50.3 | 164 | 21.9 | 7.9 | 19.9 | 10.3 | 39 % |
+| FP16 network, 32-bit map, torch.compile | 38.1 | 83 | 22.6 | 7.8 | 6.9 | 13.6 | 52 % |
+| FP16 network, 32-bit map, torch.compile max-autotune | 38.3 | 83 | 22.6 | 7.8 | 6.9 | 13.5 | 51 % |
+| TensorRT FP16, 32-bit map | 30.5 | 71 | 15.2 | 5.3 | 10.2 | 16.9 | 64 % |
+| TensorRT INT8 matmuls, 32-bit map | 28.0 | 78 | 9.6 | 8.3 | 10.8 | 18.4 | – (no INT8 top speed) |
+| TensorRT INT8 + SmoothQuant (alpha 0.8) | 26.1 | 79 | 9.7 | 8.0 | 8.6 | 19.8 | – (no INT8 top speed) |
 
-One step, 80 forecasts at once, 80 W. *ms per step*: middle value of timed steps without the profiler. *Matrix math / attention / everything else*: GPU time from the profiler. *TFLOPS*: matrix and attention math, counted from the model's size, divided by the time per step. Evidence: [log](logs/step5/2026-11-29_22-44-19_profile_step.log) · [manifest](results/step5/2026-11-29_22-44-19_profile_step/manifest.json) · [profile.json](results/step5/2026-11-29_22-44-19_profile_step/profile.json)
+One step, 80 forecasts at once, 80 W. *ms per step*: middle value of timed steps without the profiler. *Matrix math / attention / everything else*: GPU time from the profiler. *TFLOPS*: matrix and attention math, counted from the model's size, divided by the time per step. Evidence: [log](logs/step5/2026-11-30_21-20-20_profile_step.log) · [manifest](results/step5/2026-11-30_21-20-20_profile_step/manifest.json) · [profile.json](results/step5/2026-11-30_21-20-20_profile_step/profile.json)
 <!-- /report:profile_table -->
 
 </details>
 
 ---
 
-## 10. How to reproduce
+## 10. Speed-up 3: torch.compile
+
+**The question.** TensorRT got its speed partly by combining many small GPU tasks into fewer,
+bigger ones. `torch.compile` does the same kind of combining, but inside PyTorch, with no
+separate tool. How close does it get?
+
+**What changed.** Only one thing: the FP16 network (with the map in 32-bit) from speed-up 2
+is now compiled. Two settings were tried: the default, and *max-autotune*, which also tries
+many ways of doing each matrix multiply and keeps the fastest. Settings that add CUDA graphs
+were left out on purpose: that is the next speed-up.
+
+![torch.compile vs TensorRT](docs/figures/compile_speed.png)
+
+*Left: speed with 80 forecasts at a time. Right: time for one 10-day forecast on its own.*
+
+**What we found**
+
+<!-- report:compile_findings -->
+1. **`torch.compile` makes the same FP16 network 1.36× faster** (1,564 → 2,119 steps per second, 4.5× the 32-bit speed), and it still passes the accuracy check.
+2. **One forecast on its own gets much faster:** 311 ms → 117 ms. With a single forecast the GPU is busy only 22 % of the time without compiling (it waits for Python to send each small task) and 31 % with it: still mostly waiting.
+3. **Where the gain comes from:** 164 GPU tasks per step become 83, and the small steps (layer norms, copies, element-wise work) drop from 20 ms to 7 ms per step. The matrix math does not change (22 vs 23 ms).
+4. **TensorRT is still faster** (2,625 steps per second, 1.24× the compiled version), mainly because its matrix math is faster: 15 ms per step vs 23 ms. `torch.compile` stays inside PyTorch: no export and no separate engine file.
+5. **Preparing costs time once:** the first 2020 run took 57 s, the second 43 s, because the compiled code is saved and reused.
+6. **max-autotune made no difference** (2,118 vs 2,119 steps per second).
+7. **Repeatable:** running the 2020 job twice gives exactly the same numbers, for every compiled version.
+<!-- /report:compile_findings -->
+
+<!-- report:compile_table -->
+| Version | Steps per second | Speed vs 32-bit | One forecast alone | All of 2020, first run | All of 2020, again | Same numbers both runs | Largest change in error | Accuracy check |
+|---|---|---|---|---|---|---|---|---|
+| FP16 network, 32-bit map, torch.compile | 2,119 | **4.49×** | 117 ms | 57 s | 43 s | yes | 0.041 % | **PASS** |
+| FP16 network, 32-bit map, torch.compile max-autotune | 2,118 | **4.48×** | 148 ms | 64 s | 43 s | yes | 0.039 % | **PASS** |
+
+All at 80 W, 80 forecasts at a time, FP16 network with the map in 32-bit. *One forecast alone*: one 10-day forecast (40 steps) with nothing else running. Evidence: [fp16_fp32map_compile](results/step5/2026-11-30_21-13-35_gate/gate.json) · [fp16_fp32map_compile_autotune](results/step5/2026-11-30_21-17-15_gate/gate.json)
+<!-- /report:compile_table -->
+
+---
+
+## 11. How to reproduce
 
 ```bash
 bash scripts/setup_env.sh && source ~/venvs/rollout-engine/bin/activate   # WSL2 Ubuntu + NVIDIA GPU
@@ -682,6 +725,7 @@ rollout-engine bench --config configs/bench/step5_02_prec_<format>.yaml --ladder
 rollout-engine trt-build --config configs/tensorrt/build_smoothquant.yaml        # SmoothQuant INT8
 rollout-engine precision --config configs/precision/smoothquant_val.yaml    # pick alpha on 2018-2019
 rollout-engine profile                                                     # where the GPU time goes
+bash scripts/step5_compile.sh                                              # speed-up 3: torch.compile
 rollout-engine report                                                      # rebuild this page
 ```
 
@@ -721,7 +765,7 @@ Model files are checked by their SHA-256 fingerprint. Exact package versions are
 | step5 | `2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w` | ok | [log](logs/step5/2026-11-29_17-48-27_rollout_batch80_fp32_ens5_80w.log) |
 | step5 | `2026-11-29_17-48-06_gate` | ok | [log](logs/step5/2026-11-29_17-48-06_gate.log) |
 | step5 | `2026-11-29_17-51-14_gate` | ok | [log](logs/step5/2026-11-29_17-51-14_gate.log) |
-| step5 | `2026-11-29_22-25-43_precision_study` | ok | [log](logs/step5/2026-11-29_22-25-43_precision_study.log) |
+| step5 | `2026-11-30_21-21-34_precision_study` | ok | [log](logs/step5/2026-11-30_21-21-34_precision_study.log) |
 | step5 | `2026-11-29_20-31-53_trt_build` | ok | [log](logs/step5/2026-11-29_20-31-53_trt_build.log) |
 | step5 | `2026-11-29_20-08-02_rollout_prec_tf32_ens5` | ok | [log](logs/step5/2026-11-29_20-08-02_rollout_prec_tf32_ens5.log) |
 | step5 | `2026-11-29_20-10-18_gate` | ok | [log](logs/step5/2026-11-29_20-10-18_gate.log) |
@@ -763,7 +807,17 @@ Model files are checked by their SHA-256 fingerprint. Exact package versions are
 | step5 | `2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8` | ok | [log](logs/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8.log) |
 | step5 | `2026-11-29_22-11-59_trt_build` | ok | [log](logs/step5/2026-11-29_22-11-59_trt_build.log) |
 | step5 | `2026-11-29_22-16-15_smoothquant_alpha_val` | ok | [log](logs/step5/2026-11-29_22-16-15_smoothquant_alpha_val.log) |
-| step5 | `2026-11-29_22-44-19_profile_step` | ok | [log](logs/step5/2026-11-29_22-44-19_profile_step.log) |
+| step5 | `2026-11-30_21-20-20_profile_step` | ok | [log](logs/step5/2026-11-30_21-20-20_profile_step.log) |
+| step5 | `2026-11-30_21-11-21_rollout_compile_fp16_fp32map_compile_ens5` | ok | [log](logs/step5/2026-11-30_21-11-21_rollout_compile_fp16_fp32map_compile_ens5.log) |
+| step5 | `2026-11-30_21-12-35_rollout_compile_fp16_fp32map_compile_ens5` | ok | [log](logs/step5/2026-11-30_21-12-35_rollout_compile_fp16_fp32map_compile_ens5.log) |
+| step3 | `2026-11-30_21-13-28_compare` | ok | [log](logs/step3/2026-11-30_21-13-28_compare.log) |
+| step5 | `2026-11-30_21-13-35_gate` | ok | [log](logs/step5/2026-11-30_21-13-35_gate.log) |
+| step5 | `2026-11-30_21-13-47_bench_compile_fp16_fp32map_compile` | ok | [log](logs/step5/2026-11-30_21-13-47_bench_compile_fp16_fp32map_compile.log) |
+| step5 | `2026-11-30_21-14-58_rollout_compile_fp16_fp32map_compile_autotune_ens5` | ok | [log](logs/step5/2026-11-30_21-14-58_rollout_compile_fp16_fp32map_compile_autotune_ens5.log) |
+| step5 | `2026-11-30_21-16-14_rollout_compile_fp16_fp32map_compile_autotune_ens5` | ok | [log](logs/step5/2026-11-30_21-16-14_rollout_compile_fp16_fp32map_compile_autotune_ens5.log) |
+| step3 | `2026-11-30_21-17-08_compare` | ok | [log](logs/step3/2026-11-30_21-17-08_compare.log) |
+| step5 | `2026-11-30_21-17-15_gate` | ok | [log](logs/step5/2026-11-30_21-17-15_gate.log) |
+| step5 | `2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune` | ok | [log](logs/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune.log) |
 <!-- /report:runs -->
 
 </details>

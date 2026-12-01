@@ -1,0 +1,32 @@
+[run] 2026-11-30_21-12-35_rollout_compile_fp16_fp32map_compile_ens5  step=step5  started=2026-11-30T21:12:35-08:00
+[run] log:     logs/step5/2026-11-30_21-12-35_rollout_compile_fp16_fp32map_compile_ens5.log
+[run] results: results/step5/2026-11-30_21-12-35_rollout_compile_fp16_fp32map_compile_ens5/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+model best.pt (sha256 57d543ed42010ca4...), precision fp16_fp32map_compile, deterministic True
+356 starts (2020-01-01T00:00:00.000000000 .. 2020-12-21T00:00:00.000000000) x 5 members = 1780 rollouts x 40 steps
+batch 0: starts 16/356  (5.6 s)
+batch 1: starts 32/356  (7.3 s)
+batch 2: starts 48/356  (9.0 s)
+batch 3: starts 64/356  (10.7 s)
+batch 4: starts 80/356  (12.4 s)
+batch 5: starts 96/356  (14.1 s)
+batch 6: starts 112/356  (15.8 s)
+batch 7: starts 128/356  (17.5 s)
+batch 8: starts 144/356  (19.2 s)
+batch 9: starts 160/356  (20.9 s)
+batch 10: starts 176/356  (22.6 s)
+batch 11: starts 192/356  (24.3 s)
+batch 12: starts 208/356  (26.0 s)
+batch 13: starts 224/356  (27.7 s)
+batch 14: starts 240/356  (29.4 s)
+batch 15: starts 256/356  (31.1 s)
+batch 16: starts 272/356  (32.8 s)
+batch 17: starts 288/356  (34.5 s)
+batch 18: starts 304/356  (36.2 s)
+batch 19: starts 320/356  (37.9 s)
+batch 20: starts 336/356  (39.7 s)
+batch 21: starts 352/356  (41.4 s)
+batch 22: starts 356/356  (42.7 s)
+
+compile_fp16_fp32map_compile_ens5: 356 starts x 5 members x 40 steps (fp16_fp32map_compile) in 42.7 s; model z500 RMSE day 1/5/10 = 179 / 708 / 936 m2/s2
+[run] ok after 47.42 s
