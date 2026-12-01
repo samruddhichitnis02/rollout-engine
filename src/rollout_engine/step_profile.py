@@ -84,6 +84,16 @@ def step_flops(model: StepModel, batch: int) -> float:
     return float(batch * (int(cfg["depth"]) * per_block + embed + head))
 
 
+def _timeline(spans: list[tuple[float, float]], keep: int = 400) -> list[list[float]]:
+    """The first `keep` GPU tasks of the profiled steps, as [start, length] in us from the
+    first task (to draw when the GPU worked and when it waited)."""
+    spans = sorted(spans)[:keep]
+    if not spans:
+        return []
+    t0 = spans[0][0]
+    return [[round(a - t0, 2), round(b - a, 2)] for a, b in spans]
+
+
 def profile_mode(
     model: StepModel,
     numerics: Numerics,
@@ -112,9 +122,11 @@ def profile_mode(
             state = stepper.step(state)
         torch.cuda.synchronize(device)
     kernels: dict[str, dict[str, float]] = {}
+    spans: list[tuple[float, float]] = []  # GPU timeline: (start, end) of every task, in us
     for evt in prof.events():
         if evt.device_type != DeviceType.CUDA:
             continue
+        spans.append((evt.time_range.start, evt.time_range.end))
         k = kernels.setdefault(evt.name, {"count": 0.0, "us": 0.0})
         k["count"] += 1
         k["us"] += evt.time_range.elapsed_us()
@@ -129,6 +141,7 @@ def profile_mode(
         "kernels_per_step": sum(k["count"] for k in kernels.values()) / profiled_steps,
         "kernel_ms_per_step": sum(by_kind.values()),
         "ms_by_kind": by_kind,
+        "timeline_us": _timeline(spans),
         "top_kernels": [
             {
                 "name": n[:120],

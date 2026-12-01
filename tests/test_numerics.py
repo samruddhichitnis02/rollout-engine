@@ -245,7 +245,7 @@ def test_tensorrt_variant_only_for_int8() -> None:
 
 def test_compile_setting_is_checked_and_recorded() -> None:
     with pytest.raises(ValueError):
-        parse_numerics({"base": "fp16_fp32map", "name": "x", "compile": "reduce-overhead"})
+        parse_numerics({"base": "fp16_fp32map", "name": "x", "compile": "max-autotune"})
     with pytest.raises(ValueError):
         parse_numerics({"base": "trt_fp16", "name": "x", "compile": "default"})
     n = PRESETS["fp16_fp32map_compile"]
@@ -265,3 +265,33 @@ def test_compiled_step_matches_eager_step_closely() -> None:
     b = compiled.step(compiled.prepare(x))
     assert b.dtype == torch.float32
     assert torch.allclose(a, b, atol=5e-3)  # same math, different FP16 rounding order
+
+
+def test_cuda_graph_setting_is_checked_and_recorded() -> None:
+    with pytest.raises(ValueError):  # reduce-overhead already records CUDA graphs
+        parse_numerics({"base": "fp16_fp32map_compile_ro", "name": "x", "cuda_graph": True})
+    with pytest.raises(ValueError):
+        Stepper(tiny_vit(), PRESETS["fp16_fp32map_compile_graph"], torch.device("cpu"))
+    n = parse_numerics({"base": "trt_fp16", "name": "x", "cuda_graph": True})
+    assert n.cuda_graph and n.to_dict()["cuda_graph"] is True
+    assert PRESETS["fp16_fp32map"].to_dict()["cuda_graph"] is False
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graph test runs on the GPU")
+def test_cuda_graph_step_gives_the_same_bits_and_a_fresh_tensor() -> None:
+    gpu = torch.device("cuda")
+    model = tiny_vit().to(gpu)
+    plain = Stepper(model, PRESETS["fp16_fp32map"], gpu)
+    graphed = Stepper(
+        model, parse_numerics({"base": "fp16_fp32map", "name": "g", "cuda_graph": True}), gpu
+    )
+    for batch in (4, 2, 4):  # a new shape records a new graph; an old shape reuses its graph
+        x = torch.randn(batch, 5, 4, 8, device=gpu)
+        a, b = plain.prepare(x), graphed.prepare(x)
+        outs = []
+        for _ in range(3):
+            a, b = plain.step(a), graphed.step(b)
+            assert torch.equal(a, b)
+            outs.append(b)
+        assert not torch.equal(outs[0], outs[1])  # earlier outputs are not overwritten
+    assert len(graphed._graphs) == 2

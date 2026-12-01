@@ -1,0 +1,9 @@
+{
+  "same_rows": true,
+  "rows": 213600,
+  "bitwise_identical": true,
+  "max_relative_mse_diff": 0.0,
+  "max_abs_acc_diff": 0.0,
+  "a": "results/step5/2026-11-29_21-03-47_rollout_prec_trt_fp16_ens5",
+  "b": "results/step5/2026-11-30_22-24-01_rollout_graph_trt_fp16_graph_ens5"
+}

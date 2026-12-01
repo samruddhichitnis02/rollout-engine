@@ -1,0 +1,35 @@
+# Step 5, speed-up 4 (CUDA graphs): model speed at batch 1..128, with and without CUDA graphs.
+# Short rollouts (8 steps): the cost per step does not depend on the step.
+step: 5
+name: graph_batch_fp16_fp32map_compile
+label: "Batch sweep: fp16_fp32map_compile"
+change: "batch size only"
+why: "a bigger batch gives the GPU more work per launch"
+accuracy: "checked separately with rollout-engine gate"
+
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+precision: fp16_fp32map_compile
+deterministic: true
+steps: 8                 # shorter rollouts per point: the cost per step does not depend on the step
+batch_size: 1            # replaced by each sweep point
+warmup: 2
+repeats: 5
+
+sweep:
+  min_batch: 1
+  max_batch: 128
+  memory_limit_fraction: 0.9
+  job_max_starts_per_batch: 0   # model only
+  knee_fraction: 0.95          # chosen batch = smallest batch with >= 95 % of the best speed
+
+scored:                  # the whole-job sweep: the real Step 3 job on the first 128 daily starts
+  starts: 128
+  starts_per_batch: 1    # replaced by each sweep point
+  members: 5
+  perturbation_scale: 0.02
+  repeats: 2
+
+util_period_s: 0.1

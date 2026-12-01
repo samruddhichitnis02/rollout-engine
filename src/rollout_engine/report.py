@@ -22,6 +22,7 @@ import yaml
 from matplotlib.figure import Figure
 
 from rollout_engine.report_compile import compile_parts
+from rollout_engine.report_graphs import graph_parts
 from rollout_engine.report_precision import (
     best_passing,
     precision_parts,
@@ -436,6 +437,10 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
             c_blocks, c_figures = compile_parts(src, md_table)
             s5_blocks |= c_blocks
             p_figures += c_figures
+        if any(k.startswith("graph_bench_") for k in src.runs):
+            g_blocks, g_figures = graph_parts(src, md_table)
+            s5_blocks |= g_blocks
+            p_figures += g_figures
         if "profile_step" in src.runs:
             pr_blocks, pr_figures = profile_parts(src, md_table)
             s5_blocks |= pr_blocks
@@ -460,6 +465,30 @@ def build(src: Sources) -> tuple[dict[str, str], list[tuple[str, Figure | Path]]
         if best
         else []
     )
+    graph_keys = [k for k in src.runs if k.startswith("graph_bench_")]
+    if graph_keys:  # the quickest single forecast among versions that pass the accuracy check
+        passing = [
+            k
+            for k in graph_keys
+            if src.json(k.replace("graph_bench_", "graph_gate_"), "gate.json")["passed"]
+        ]
+        if passing:
+            fast = min(
+                (src.json(k, "bench.json") for k in passing),
+                key=lambda b: b["latency_batch1"]["rollout_batch_s_median"],
+            )
+            first = src.json("baseline_bench_80w", "bench.json")["latency_batch1"]
+            ms, ms0 = (
+                1000 * fast["latency_batch1"]["rollout_batch_s_median"],
+                1000 * first["rollout_batch_s_median"],
+            )
+            best_rows.append(
+                [
+                    "Quickest single forecast that passes the accuracy check (speed-up 4)",
+                    f"**{ms:.0f} ms** for 10 days ({fast['label']}), {ms0 / ms:.0f}× quicker "
+                    f"than 32-bit ({ms0:.0f} ms) at the same 80 W power limit",
+                ]
+            )
     measured = f"Measured ({gpu_short})"
     tp, lat = bench["throughput"], bench["latency_batch1"]
     # ---- headline (plain-language, every number from a results file)

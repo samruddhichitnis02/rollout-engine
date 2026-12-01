@@ -14,6 +14,10 @@ Three independent choices:
            "low"   stored in the same 16-bit format as the network ("everything 16-bit"),
            "quant" rounded to the simulated format after every step.
 
+`cuda_graph` records the whole step once as a CUDA graph (one recording per input shape) and
+then replays it with a single launch, instead of Python sending every GPU task one by one.
+The math is unchanged; only how the work is sent to the GPU changes.
+
 `quant` adds a simulated low-bit format (INT8, MXFP4, NVFP4; see fakequant.py). Those
 runs measure accuracy only: the math still runs in FP32, so their speed means nothing.
 
@@ -43,9 +47,9 @@ from rollout_engine.models import StepModel
 
 MATH = ("fp32", "tf32", "bf16", "fp16", "int8")
 ENGINES = ("pytorch", "tensorrt")
-# torch.compile modes without CUDA graphs ("reduce-overhead"/"max-autotune" add CUDA graphs,
-# which is a separate speed-up measured on its own).
-COMPILE_MODES = ("", "default", "max-autotune-no-cudagraphs")
+# torch.compile modes. "reduce-overhead" is PyTorch's own CUDA-graph mode (speed-up 4); the
+# others do not use CUDA graphs.
+COMPILE_MODES = ("", "default", "max-autotune-no-cudagraphs", "reduce-overhead")
 STYLES = ("autocast", "pure")
 MAPS = ("fp32", "low", "quant")
 _DTYPES = {"bf16": torch.bfloat16, "fp16": torch.float16}
@@ -63,12 +67,15 @@ class Numerics:
     engine: str = "pytorch"  # or "tensorrt": the network runs as a TensorRT engine
     variant: str = ""  # tensorrt only: engine variant, e.g. "sq0.5" (SmoothQuant alpha 0.5)
     compile: str = ""  # pytorch only: torch.compile mode ("" = off), see COMPILE_MODES
+    cuda_graph: bool = False  # record the whole step as one CUDA graph and replay it
 
     def __post_init__(self) -> None:
         if self.math not in MATH or self.engine not in ENGINES:
             raise ValueError(f"math must be one of {MATH}, engine one of {ENGINES}")
         if self.compile not in COMPILE_MODES:
             raise ValueError(f"compile must be one of {COMPILE_MODES}")
+        if self.cuda_graph and self.compile == "reduce-overhead":
+            raise ValueError("reduce-overhead already uses CUDA graphs; pick one")
         if self.engine == "tensorrt":
             if self.compile:
                 raise ValueError("torch.compile is for the pytorch engine only")
@@ -116,6 +123,7 @@ class Numerics:
             "engine": self.engine,
             "variant": self.variant,
             "compile": self.compile,
+            "cuda_graph": self.cuda_graph,
             # recorded with every run that compiles (set in Stepper unless already set)
             "triton_fp_fusion": os.environ.get("TRITON_DEFAULT_FP_FUSION", "1")
             if self.compile
@@ -158,7 +166,30 @@ PRESETS: dict[str, Numerics] = {
             compile="max-autotune-no-cudagraphs",
         ),
         _preset(
+            "fp16_fp32map_compile_ro",
+            "FP16 network, 32-bit map, torch.compile reduce-overhead",
+            math="fp16",
+            style="pure",
+            compile="reduce-overhead",
+        ),
+        _preset(
+            "fp16_fp32map_compile_graph",
+            "FP16 network, 32-bit map, torch.compile + whole step as one CUDA graph",
+            math="fp16",
+            style="pure",
+            compile="default",
+            cuda_graph=True,
+        ),
+        _preset(
             "trt_fp16", "TensorRT FP16, 32-bit map", math="fp16", style="pure", engine="tensorrt"
+        ),
+        _preset(
+            "trt_fp16_graph",
+            "TensorRT FP16, 32-bit map, whole step as one CUDA graph",
+            math="fp16",
+            style="pure",
+            engine="tensorrt",
+            cuda_graph=True,
         ),
         _preset(
             "trt_bf16", "TensorRT BF16, 32-bit map", math="bf16", style="pure", engine="tensorrt"
@@ -206,6 +237,7 @@ def parse_numerics(raw: str | dict[str, Any]) -> Numerics:
         engine=str(merged.get("engine", "pytorch")),
         variant=str(merged.get("variant", "")),
         compile=str(merged.get("compile", "")),
+        cuda_graph=bool(merged.get("cuda_graph", False)),
     )
 
 
@@ -251,6 +283,11 @@ class Stepper:
         self.numerics = numerics
         self.device = device
         self.trt: Any = None
+        # CUDA graphs, one per (shape, dtype): (graph, input buffer, output buffer)
+        self._graphs: dict[tuple[Any, ...], tuple[Any, torch.Tensor, torch.Tensor]] = {}
+        self._graph_pool: Any = None
+        if numerics.cuda_graph and device.type != "cuda":
+            raise ValueError("cuda_graph needs a CUDA device")
         if numerics.engine == "tensorrt":
             from rollout_engine.engine.tensorrt_backend import TrtRunner, plan_path
 
@@ -273,7 +310,12 @@ class Stepper:
             # Triton 3.9 fuses multiply-add by default but will stop in 3.10; pin it so a
             # package update cannot silently change the numbers.
             os.environ.setdefault("TRITON_DEFAULT_FP_FUSION", "1")
-            # Fixed shapes (dynamic=False): a new batch size compiles once more.
+            # Fixed shapes (dynamic=False): a new batch size compiles once more. A batch sweep
+            # visits more sizes than PyTorch's default limit of 8 (past it, it silently runs
+            # uncompiled), so raise the limit.
+            import torch._dynamo.config as dynamo_config
+
+            dynamo_config.recompile_limit = max(dynamo_config.recompile_limit, 64)
             mode = numerics.compile
             self._forward = torch.compile(self.model, mode=mode, dynamic=False, fullgraph=True)
             self._delta = torch.compile(self.model.delta, mode=mode, dynamic=False, fullgraph=True)
@@ -292,8 +334,44 @@ class Stepper:
 
     @torch.no_grad()
     def step(self, state: torch.Tensor) -> torch.Tensor:
+        if self.numerics.cuda_graph:
+            return self._graphed_step(state)
+        return self._step(state)
+
+    def _graphed_step(self, state: torch.Tensor) -> torch.Tensor:
+        """Replay the recorded step: copy in, one launch, copy out.
+
+        The first call for a new shape runs the step a few times on a side stream (so every
+        kernel is compiled/loaded and every buffer allocated), then records one step.
+        """
+        key = (tuple(state.shape), state.dtype)
+        if key not in self._graphs:
+            static_in = state.clone()
+            side = torch.cuda.Stream(self.device)
+            side.wait_stream(torch.cuda.current_stream(self.device))
+            with torch.cuda.stream(side):
+                for _ in range(3):
+                    self._step(static_in)
+            torch.cuda.current_stream(self.device).wait_stream(side)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, pool=self._graph_pool):
+                static_out = self._step(static_in)
+            self._graph_pool = graph.pool()  # later shapes share the same memory pool
+            self._graphs[key] = (graph, static_in, static_out)
+        graph, static_in, static_out = self._graphs[key]
+        static_in.copy_(state)
+        graph.replay()
+        # A copy, because the next replay overwrites the output buffer while the caller may
+        # still hold this step's state.
+        return static_out.clone()
+
+    def _step(self, state: torch.Tensor) -> torch.Tensor:
         n = self.numerics
         nxt: torch.Tensor
+        if n.compile == "reduce-overhead":
+            # PyTorch's CUDA graphs reuse their output memory; mark that a new step begins
+            # (the previous output was already consumed by the FP32 add below).
+            torch.compiler.cudagraph_mark_step_begin()
         if self.trt is not None:
             out: torch.Tensor = state + self.trt(state)  # engine: FP32 map in, FP32 change
             return out

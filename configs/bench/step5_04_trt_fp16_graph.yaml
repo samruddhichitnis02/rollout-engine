@@ -1,0 +1,28 @@
+# Step 5, speed-up 4 (CUDA graphs): TensorRT FP16 + whole step recorded as one CUDA graph. Nothing else changed.
+step: 5
+name: graph_trt_fp16_graph
+label: "TensorRT FP16, 32-bit map, one CUDA graph per step"
+change: "TensorRT FP16 + whole step recorded as one CUDA graph"
+why: "the GPU gets one recorded step per launch instead of each small task from Python"
+accuracy: "see accuracy_gate"
+accuracy_gate: results/step5/2026-11-30_22-24-49_gate
+
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+
+precision: trt_fp16_graph
+deterministic: true
+steps: 40                # one rollout = 40 steps = 10 days
+batch_size: 80           # rollouts per batch, as in the reference (16 starts x 5 members)
+warmup: 3                # untimed full rollouts first
+repeats: 10              # timed rollouts; median and range reported
+
+scored:                  # the real Step 3 job (copy + rollout + scoring) on a subset
+  starts: 64
+  starts_per_batch: 16
+  members: 5
+  perturbation_scale: 0.02
+  repeats: 3
+
+util_period_s: 0.1       # GPU utilization sampling period

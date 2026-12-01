@@ -1,0 +1,19 @@
+[run] 2026-11-30_22-27-46_sweep_graph_batch_trt_fp16_graph  step=step5  started=2026-11-30T22:27:46-08:00
+[run] log:     logs/step5/2026-11-30_22-27-46_sweep_graph_batch_trt_fp16_graph.log
+[run] results: results/step5/2026-11-30_22-27-46_sweep_graph_batch_trt_fp16_graph/
+[run] WARNING: uncommitted code changes; commit before runs you will report.
+batch sweep on NVIDIA GeForce RTX 3060 Laptop GPU: precision trt_fp16_graph, 8 steps per rollout, 2 warmup + 5 timed repeats per batch size
+WARNING: GPU 0 power limit is 80 W of 115 W max (laptop power management, e.g. Dynamic Boost off). Speed numbers will be lower than at full power.
+
+[1/2] model only (data already on the GPU):
+  batch     1:     1185 steps/s (1177-1209),    0.84 ms per batch step, peak 0.02 GiB, util 24.0 %
+  batch     2:     1794 steps/s (1792-1805),    1.11 ms per batch step, peak 0.02 GiB, util 22.0 %
+  batch     4:     2144 steps/s (2139-2147),    1.87 ms per batch step, peak 0.02 GiB, util 28.0 %
+  batch     8:     2401 steps/s (2388-2415),    3.33 ms per batch step, peak 0.02 GiB, util 28.0 %
+  batch    16:     2555 steps/s (2546-2567),    6.26 ms per batch step, peak 0.02 GiB, util 72.0 %
+  batch    32:     2628 steps/s (2589-2631),   12.18 ms per batch step, peak 0.02 GiB, util 89.7 %
+  batch    64:     2655 steps/s (2430-2661),   24.10 ms per batch step, peak 0.03 GiB, util 99.8 %
+  batch   128:     2311 steps/s (2264-2324),   55.40 ms per batch step, peak 0.04 GiB, util 99.9 %
+
+batch sweep (trt_fp16_graph) on NVIDIA GeForce RTX 3060 Laptop GPU: model only best 2655 steps/s at batch 64 (knee batch 16); chosen on model only: batch 16 (2555 steps/s, >= 95 % of best 2655)
+[run] ok after 11.92 s

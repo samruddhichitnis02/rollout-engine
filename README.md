@@ -26,7 +26,8 @@ day of a whole year and check each one against the weather that really happened.
 > [Speed-up 1: batch size](#8-speed-up-1-how-many-forecasts-at-once) ·
 > [Speed-up 2: fewer bits](#9-speed-up-2-fewer-bits-per-number) ·
 > [Speed-up 3: torch.compile](#10-speed-up-3-torchcompile) ·
-> [Reproduce](#11-how-to-reproduce)
+> [Speed-up 4: CUDA graphs](#11-speed-up-4-cuda-graphs) ·
+> [Reproduce](#12-how-to-reproduce)
 
 Every number on this page comes from a saved result file (`rollout-engine report` fills them
 in) and links to the log of the run that made it. No number is typed in by hand.
@@ -46,6 +47,7 @@ in) and links to the log of the run that made it. No number is typed in by hand.
 | Share of time the GPU is busy, one forecast at a time | **53 %** (the rest of the time it waits for Python) |
 | GPU memory used | **0.45 GB** of 6 GB |
 | Fastest version that passes the accuracy check (speed-up 2) | **TensorRT FP16, 32-bit map: 2,625 model steps per second**, 5.6× the 32-bit speed at the same 80 W power limit; all of 2020 in 31 s instead of 157 s |
+| Quickest single forecast that passes the accuracy check (speed-up 4) | **25 ms** for 10 days (FP16 network, 32-bit map, torch.compile + one CUDA graph per step), 7× quicker than 32-bit (187 ms) at the same 80 W power limit |
 | Best number of forecasts at once (speed-up 1) | **80**; running more at once is not faster |
 <!-- /report:headline -->
 
@@ -83,7 +85,7 @@ flowchart LR
 | 2 | Trained a small Vision Transformer to predict the weather 6 hours ahead. Any other model can be plugged in | [`models/`](src/rollout_engine/models), [`training.py`](src/rollout_engine/training.py) |
 | 3 | Built the engine: a 10-day forecast from every day of 2020, 5 copies each, every step checked | [`engine/`](src/rollout_engine/engine) |
 | 4 | Measured speed, time per forecast, memory and how busy the GPU is | [`bench/rollout_bench.py`](src/rollout_engine/bench/rollout_bench.py) |
-| 5 | Made it faster, one change at a time, checking every time that the forecasts stay the same. Speed-up 1: how many forecasts run at once. Speed-up 2: fewer bits per number (16, 8, 4) and TensorRT | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py), [`engine/numerics.py`](src/rollout_engine/engine/numerics.py), [`engine/tensorrt_backend.py`](src/rollout_engine/engine/tensorrt_backend.py) |
+| 5 | Made it faster, one change at a time, checking every time that the forecasts stay the same. Speed-up 1: how many forecasts run at once. Speed-up 2: fewer bits per number (16, 8, 4) and TensorRT. Speed-up 3: `torch.compile`. Speed-up 4: CUDA graphs | [`bench/sweep.py`](src/rollout_engine/bench/sweep.py), [`engine/gate.py`](src/rollout_engine/engine/gate.py), [`engine/numerics.py`](src/rollout_engine/engine/numerics.py), [`engine/tensorrt_backend.py`](src/rollout_engine/engine/tensorrt_backend.py) |
 
 ![Wall time per stage](docs/figures/pipeline_times.png)
 
@@ -399,6 +401,9 @@ time, because Python sends it many small tasks one by one.*
 | 12 | TensorRT INT8 + SmoothQuant (alpha 0.8) | 3076.4 (3074.8-3080.1) | 76.91 | 63.4 (44.0-78.1) | 66.975 | 0.03 | 99.4 | 80.00 | FAIL | [log](logs/step5/2026-11-29_22-24-57_bench_prec_trt_int8_sq0.8.log) |
 | 13 | FP16 network, 32-bit map, torch.compile | 2119.1 (2114.0-2128.4) | 52.978 | 117.0 (111.6-126.2) | 48.337 | 0.271 | 99.6 | 80.00 | PASS | [log](logs/step5/2026-11-30_21-13-47_bench_compile_fp16_fp32map_compile.log) |
 | 14 | FP16 network, 32-bit map, torch.compile max-autotune | 2117.6 (42.2-2127.5) | 52.939 | 148.3 (106.9-199.0) | 48.46 | 0.271 | 97.9 | 80.00 | PASS | [log](logs/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune.log) |
+| 15 | FP16 network, 32-bit map, torch.compile reduce-overhead | 2106.9 (2103.4-2115.7) | 52.674 | 25.8 (24.3-32.9) | 48.563 | 0.041 | 99.6 | 80.00 | PASS | [log](logs/step5/2026-11-30_22-20-24_bench_graph_fp16_fp32map_compile_ro.log) |
+| 16 | FP16 network, 32-bit map, torch.compile + one CUDA graph per step | 2106.8 (2102.2-2117.4) | 52.67 | 25.2 (24.9-29.8) | 48.749 | 0.043 | 99.7 | 80.00 | PASS | [log](logs/step5/2026-11-30_22-22-53_bench_graph_fp16_fp32map_compile_graph.log) |
+| 17 | TensorRT FP16, 32-bit map, one CUDA graph per step | 2629.6 (2626.0-2635.1) | 65.741 | 26.1 (26.0-26.2) | 59.096 | 0.033 | 99.6 | 80.00 | PASS | [log](logs/step5/2026-11-30_22-24-58_bench_graph_trt_fp16_graph.log) |
 
 Measured (RTX 3060 Laptop GPU). One forecast = 40 steps (10 days). Evidence: [log](logs/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager.log) · [manifest](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/manifest.json) · [bench.json](results/step4/2026-11-29_14-08-48_bench_baseline_fp32_eager/bench.json) · [ladder table](results/perf/ladder.csv)
 <!-- /report:ladder -->
@@ -700,7 +705,56 @@ All at 80 W, 80 forecasts at a time, FP16 network with the map in 32-bit. *One f
 
 ---
 
-## 11. How to reproduce
+## 11. Speed-up 4: CUDA graphs
+
+**The question.** With one forecast at a time, each GPU task is tiny. The GPU finishes it
+before Python has sent the next one, so it spends most of its time waiting. Can we remove
+that waiting?
+
+**What changed.** Only how the work is sent to the GPU. Normally Python sends the tasks of
+a step (about 80 of them) one at a time. With a **CUDA graph**, we run one step once while
+the GPU records the full list of tasks. After that, each step is a single instruction:
+"run the recorded list". The GPU then goes from one task to the next without waiting for
+Python. The tasks and their order do not change, so the numbers should not change either.
+
+Three versions, each compared with the same version without the graph:
+- `torch.compile` with PyTorch's own CUDA-graph mode (`reduce-overhead`),
+- `torch.compile` with the whole step recorded as one graph by our code,
+- TensorRT with the whole step recorded as one graph by our code.
+
+![CUDA graphs: one forecast and 80 at once](docs/figures/graph_speed.png)
+
+*Left: speed with 80 forecasts at a time. Right: time for one 10-day forecast on its own.*
+
+![GPU timeline with one forecast](docs/figures/graph_timeline.png)
+
+![CUDA graphs at every batch size](docs/figures/graph_sweep.png)
+
+**What we found**
+
+<!-- report:graph_findings -->
+1. **torch.compile: one forecast on its own takes 117 ms → 25 ms (4.6× faster).** The GPU is busy 20 % → 90 % of the time.
+2. **TensorRT: one forecast on its own takes 56 ms → 26 ms (2.2× faster).** The GPU is busy 54 % → 96 % of the time.
+3. **PyTorch's own CUDA-graph mode** (`reduce-overhead`, one setting) does almost as well: 26 ms for one forecast, vs 25 ms when our code records the whole step. PyTorch's mode records only the network; ours also records the change to 16-bit before it and the 32-bit add after it.
+4. **With 80 forecasts at once, nothing changes** (speed ratio 0.99–1.00): the GPU was already busy almost all the time, so there was no waiting to remove.
+5. **The forecasts are exactly the same, bit for bit,** as without the graph, for the whole of 2020: the GPU does the same tasks in the same order.
+6. **The gain shrinks as the batch grows.** With `torch.compile`, the graph is 4.9× faster at batch 1 but no faster at batch 128 (0.99×); from batch 16 on, the gain is under 5 %. Bigger batches make each task long enough to hide the sending.
+7. **Per step with one forecast:** 3.84 ms → 0.81 ms. The GPU's own work is about the same (0.75 vs 0.73 ms); what disappears is the waiting between tasks.
+<!-- /report:graph_findings -->
+
+<!-- report:graph_table -->
+| Version | One forecast alone | GPU busy, one forecast (profiler) | Steps per second, 80 at once | Speed vs 32-bit | All of 2020 | Same numbers as without the graph | Accuracy check |
+|---|---|---|---|---|---|---|---|
+| torch.compile, PyTorch's CUDA-graph mode | 117 ms → **26 ms** | 20 % → 59 % | 2,119 → 2,107 | 4.46× | 58 s | yes | **PASS** |
+| torch.compile + whole step as one CUDA graph | 117 ms → **25 ms** | 20 % → 90 % | 2,119 → 2,107 | 4.46× | 53 s | yes | **PASS** |
+| TensorRT + whole step as one CUDA graph | 56 ms → **26 ms** | 54 % → 96 % | 2,625 → 2,630 | 5.57× | 32 s | yes | **PASS** |
+
+All at 80 W, FP16 network with the map in 32-bit. *One forecast alone*: one 10-day forecast (40 steps) with nothing else running. *GPU busy*: share of each step the GPU spent working, from the profiler (one forecast, one step at a time). Evidence: [fp16_fp32map_compile_ro](results/step5/2026-11-30_22-20-15_gate/gate.json) · [fp16_fp32map_compile_graph](results/step5/2026-11-30_22-22-44_gate/gate.json) · [trt_fp16_graph](results/step5/2026-11-30_22-24-49_gate/gate.json)
+<!-- /report:graph_table -->
+
+---
+
+## 12. How to reproduce
 
 ```bash
 bash scripts/setup_env.sh && source ~/venvs/rollout-engine/bin/activate   # WSL2 Ubuntu + NVIDIA GPU
@@ -726,6 +780,7 @@ rollout-engine trt-build --config configs/tensorrt/build_smoothquant.yaml       
 rollout-engine precision --config configs/precision/smoothquant_val.yaml    # pick alpha on 2018-2019
 rollout-engine profile                                                     # where the GPU time goes
 bash scripts/step5_compile.sh                                              # speed-up 3: torch.compile
+bash scripts/step5_cuda_graphs.sh                                          # speed-up 4: CUDA graphs
 rollout-engine report                                                      # rebuild this page
 ```
 
@@ -818,6 +873,23 @@ Model files are checked by their SHA-256 fingerprint. Exact package versions are
 | step3 | `2026-11-30_21-17-08_compare` | ok | [log](logs/step3/2026-11-30_21-17-08_compare.log) |
 | step5 | `2026-11-30_21-17-15_gate` | ok | [log](logs/step5/2026-11-30_21-17-15_gate.log) |
 | step5 | `2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune` | ok | [log](logs/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune.log) |
+| step5 | `2026-11-30_22-18-56_rollout_graph_fp16_fp32map_compile_ro_ens5` | ok | [log](logs/step5/2026-11-30_22-18-56_rollout_graph_fp16_fp32map_compile_ro_ens5.log) |
+| step3 | `2026-11-30_22-20-09_compare` | ok | [log](logs/step3/2026-11-30_22-20-09_compare.log) |
+| step5 | `2026-11-30_22-20-15_gate` | ok | [log](logs/step5/2026-11-30_22-20-15_gate.log) |
+| step5 | `2026-11-30_22-20-24_bench_graph_fp16_fp32map_compile_ro` | ok | [log](logs/step5/2026-11-30_22-20-24_bench_graph_fp16_fp32map_compile_ro.log) |
+| step5 | `2026-11-30_22-21-34_rollout_graph_fp16_fp32map_compile_graph_ens5` | ok | [log](logs/step5/2026-11-30_22-21-34_rollout_graph_fp16_fp32map_compile_graph_ens5.log) |
+| step3 | `2026-11-30_22-22-37_compare` | ok | [log](logs/step3/2026-11-30_22-22-37_compare.log) |
+| step5 | `2026-11-30_22-22-44_gate` | ok | [log](logs/step5/2026-11-30_22-22-44_gate.log) |
+| step5 | `2026-11-30_22-22-53_bench_graph_fp16_fp32map_compile_graph` | ok | [log](logs/step5/2026-11-30_22-22-53_bench_graph_fp16_fp32map_compile_graph.log) |
+| step5 | `2026-11-30_22-24-01_rollout_graph_trt_fp16_graph_ens5` | ok | [log](logs/step5/2026-11-30_22-24-01_rollout_graph_trt_fp16_graph_ens5.log) |
+| step3 | `2026-11-30_22-24-42_compare` | ok | [log](logs/step3/2026-11-30_22-24-42_compare.log) |
+| step5 | `2026-11-30_22-24-49_gate` | ok | [log](logs/step5/2026-11-30_22-24-49_gate.log) |
+| step5 | `2026-11-30_22-24-58_bench_graph_trt_fp16_graph` | ok | [log](logs/step5/2026-11-30_22-24-58_bench_graph_trt_fp16_graph.log) |
+| step5 | `2026-11-30_22-25-47_sweep_graph_batch_fp16_fp32map_compile` | ok | [log](logs/step5/2026-11-30_22-25-47_sweep_graph_batch_fp16_fp32map_compile.log) |
+| step5 | `2026-11-30_22-26-59_sweep_graph_batch_fp16_fp32map_compile_graph` | ok | [log](logs/step5/2026-11-30_22-26-59_sweep_graph_batch_fp16_fp32map_compile_graph.log) |
+| step5 | `2026-11-30_22-27-28_sweep_graph_batch_trt_fp16` | ok | [log](logs/step5/2026-11-30_22-27-28_sweep_graph_batch_trt_fp16.log) |
+| step5 | `2026-11-30_22-27-46_sweep_graph_batch_trt_fp16_graph` | ok | [log](logs/step5/2026-11-30_22-27-46_sweep_graph_batch_trt_fp16_graph.log) |
+| step5 | `2026-11-30_22-28-04_profile_step_batch1` | ok | [log](logs/step5/2026-11-30_22-28-04_profile_step_batch1.log) |
 <!-- /report:runs -->
 
 </details>

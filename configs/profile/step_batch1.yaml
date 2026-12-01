@@ -1,0 +1,17 @@
+# Step 5, speed-up 4 (CUDA graphs): where the time of one step goes with ONE forecast (batch 1).
+step: 5
+name: profile_step_batch1
+checkpoint: checkpoints/vit_small/2026-11-29_12-20-47_train_vit_small/best.pt
+checkpoint_sha256: 57d543ed42010ca4e3f4b2c5dd66da6ae41675d3981602a2e9992f524c4315f7
+data_config: configs/data/era5_64x32.yaml
+hardware: results/hardware/nvidia-geforce-rtx-3060-laptop-gpu.json   # Step 0 peak TFLOPS
+batch: 1
+warmup: 10
+timed_steps: 50        # wall time per step: median of these (CUDA events, no profiler)
+profiled_steps: 10     # kernel list and times (torch.profiler)
+modes:
+  - fp16_fp32map_compile
+  - fp16_fp32map_compile_ro
+  - fp16_fp32map_compile_graph
+  - trt_fp16
+  - trt_fp16_graph

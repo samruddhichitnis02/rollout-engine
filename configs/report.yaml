@@ -75,3 +75,21 @@ runs:
   compile_compare_fp16_fp32map_compile_autotune: results/step3/2026-11-30_21-17-08_compare
   compile_gate_fp16_fp32map_compile_autotune: results/step5/2026-11-30_21-17-15_gate
   compile_bench_fp16_fp32map_compile_autotune: results/step5/2026-11-30_21-17-24_bench_compile_fp16_fp32map_compile_autotune
+  # speed-up 4: CUDA graphs
+  graph_job_fp16_fp32map_compile_ro: results/step5/2026-11-30_22-18-56_rollout_graph_fp16_fp32map_compile_ro_ens5
+  graph_compare_fp16_fp32map_compile_ro: results/step3/2026-11-30_22-20-09_compare
+  graph_gate_fp16_fp32map_compile_ro: results/step5/2026-11-30_22-20-15_gate
+  graph_bench_fp16_fp32map_compile_ro: results/step5/2026-11-30_22-20-24_bench_graph_fp16_fp32map_compile_ro
+  graph_job_fp16_fp32map_compile_graph: results/step5/2026-11-30_22-21-34_rollout_graph_fp16_fp32map_compile_graph_ens5
+  graph_compare_fp16_fp32map_compile_graph: results/step3/2026-11-30_22-22-37_compare
+  graph_gate_fp16_fp32map_compile_graph: results/step5/2026-11-30_22-22-44_gate
+  graph_bench_fp16_fp32map_compile_graph: results/step5/2026-11-30_22-22-53_bench_graph_fp16_fp32map_compile_graph
+  graph_job_trt_fp16_graph: results/step5/2026-11-30_22-24-01_rollout_graph_trt_fp16_graph_ens5
+  graph_compare_trt_fp16_graph: results/step3/2026-11-30_22-24-42_compare
+  graph_gate_trt_fp16_graph: results/step5/2026-11-30_22-24-49_gate
+  graph_bench_trt_fp16_graph: results/step5/2026-11-30_22-24-58_bench_graph_trt_fp16_graph
+  graph_sweep_fp16_fp32map_compile: results/step5/2026-11-30_22-25-47_sweep_graph_batch_fp16_fp32map_compile
+  graph_sweep_fp16_fp32map_compile_graph: results/step5/2026-11-30_22-26-59_sweep_graph_batch_fp16_fp32map_compile_graph
+  graph_sweep_trt_fp16: results/step5/2026-11-30_22-27-28_sweep_graph_batch_trt_fp16
+  graph_sweep_trt_fp16_graph: results/step5/2026-11-30_22-27-46_sweep_graph_batch_trt_fp16_graph
+  profile_batch1: results/step5/2026-11-30_22-28-04_profile_step_batch1
